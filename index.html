@@ -586,6 +586,38 @@ main{position:relative;z-index:0}
 .sw{background:none!important;padding:0!important;border:0!important;font-weight:600}
 .sw.s3,.sw.s2{color:var(--pos)}.sw.s1{color:var(--warn)}.sw.s0{color:var(--ink-3)}
 
+/* ===== redesign: every section ===== */
+.pagehead{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s4);padding:var(--s2) 0 var(--s5)}
+.pagehead h1{font-size:clamp(32px,4.4vw,52px)}
+/* the page title replaces each section's first card heading */
+#v-tracker>.card:first-of-type>.hd,#setBody>.card>.hd:first-child,#resBody>.card:first-child>.hd h2{display:none}
+/* tab bars everywhere: underline marker instead of boxed pills */
+.pills{display:flex!important;width:100%;gap:var(--s1)!important;padding:0!important;background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;overflow-x:auto;scrollbar-width:none;margin-bottom:var(--s4)}
+.pills button{position:relative;flex:none;min-height:44px;padding:0 var(--s3);background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;color:var(--ink-2);font-weight:600}
+.pills button::after{content:"";position:absolute;left:var(--s3);right:var(--s3);bottom:-1px;height:2px;border-radius:2px;background:var(--accent);transform:scaleX(0);transition:transform 220ms var(--ease-out)}
+.pills button[aria-selected=true]{color:var(--ink)}
+.pills button[aria-selected=true]::after{transform:scaleX(1)}
+@media (hover:hover) and (pointer:fine){.pills button:hover{color:var(--ink)}}
+/* key figures as tiles */
+.kpis{gap:var(--s2)!important;background:none!important;border:0!important;overflow:visible!important}
+.kpi{border:1px solid var(--line);border-radius:var(--r2);background:var(--bg-0)!important;display:grid;gap:var(--s1);align-content:start}
+.kpi b{font-family:var(--font-display);font-weight:600;font-size:var(--t-32);letter-spacing:-.03em}
+.kpi span{font-size:var(--t-12);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+/* tables: quiet mono headers, row hover */
+th{font-family:var(--font-num);font-size:11px;text-transform:uppercase;letter-spacing:.08em;background:var(--bg-1)}
+@media (hover:hover) and (pointer:fine){tbody tr:hover td{background:var(--bg-2)}}
+td{transition:background-color var(--d2) var(--ease-out)}
+/* settings: display headings, no notes */
+.setgroup>header h3{font-family:var(--font-display);font-size:var(--t-16)}
+.setgroup>header p,.setgroup>header .muted{display:none}
+/* setup: round step markers in the accent */
+.step{border-radius:50%;border-color:var(--accent-line);color:var(--accent)}
+.step.ok{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.item{border-radius:var(--r2)}
+.empty-state h2{font-size:var(--t-24)}
+.bigbtn button{min-height:48px;padding:0 var(--s6)}
+@media (max-width:700px){.pagehead{padding-bottom:var(--s4)}.kpi b{font-size:var(--t-24)}}
+
 </style>
 </head>
 <body>
@@ -627,16 +659,16 @@ main{position:relative;z-index:0}
 
  <section class="view" id="v-players" hidden><div id="playersBody"></div></section>
 
- <section class="view" id="v-research" hidden><div id="resBody"></div></section>
+ <section class="view" id="v-research" hidden><header class="pagehead"><h1>Research</h1></header><div id="resBody"></div></section>
 
- <section class="view" id="v-tracker" hidden>
+ <section class="view" id="v-tracker" hidden><header class="pagehead"><h1>Track record</h1></header>
   <div class="card"><div class="hd"><div><h2>Track record</h2><div class="sub" id="storeNote">Save a pick before kickoff, then mark the result afterwards.</div></div></div>
    <div class="kpis" id="kpis"></div></div>
   <div class="card"><h2 class="sec-title">Your picks</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Match</th><th>Pick</th><th>Scorer pick</th><th>Score pick</th><th>Result</th><th>Scored?</th><th></th></tr></thead><tbody id="hist"></tbody></table></div></div>
   <div class="card"><h2 class="sec-title">Which rules work</h2><p class="muted small">How often the result each rule type favoured actually happened. The dashed line is guessing.</p><div class="bars" id="bars"></div></div>
  </section>
 
- <section class="view" id="v-tools" hidden>
+ <section class="view" id="v-tools" hidden><header class="pagehead"><h1>Library</h1></header>
   <div class="pills" role="tablist" id="toolTabs" aria-label="Library sections"></div>
   <div id="tool-library" class="card" hidden>
    <h2>Phrases</h2>
@@ -684,7 +716,7 @@ main{position:relative;z-index:0}
   </div>
  </section>
 
- <section class="view" id="v-settings" hidden><div id="setBody"></div></section>
+ <section class="view" id="v-settings" hidden><header class="pagehead"><h1>Settings</h1></header><div id="setBody"></div></section>
 </main>
 
 <aside class="drawer" id="drawer" hidden role="dialog" aria-label="Number properties">
@@ -934,6 +966,7 @@ const GE = (() => {
   const FORM_LABEL = { full: 'full name', surname: 'surname', short: 'short first name', long: 'long first name', goal: 'name + stat', alias: 'nickname' };
   const has = v => v !== '' && v != null && !Number.isNaN(+v);
   const word = stat => ({ goals: 'Goal', 'home runs': 'Home Run', touchdowns: 'Touchdown', points: 'Point' }[stat] || (stat ? stat.replace(/s$/, '').replace(/\b\w/g, c => c.toUpperCase()) : ''));
+  const SIGN_RULER = { Aries: 'Mars', Taurus: 'Venus', Gemini: 'Mercury', Cancer: 'Moon', Leo: 'Sun', Virgo: 'Mercury', Libra: 'Venus', Scorpio: 'Pluto', Sagittarius: 'Jupiter', Capricorn: 'Saturn', Aquarius: 'Uranus', Pisces: 'Neptune' };
   const RULER = { Sunday: 'Sun', Monday: 'Moon', Tuesday: 'Mars', Wednesday: 'Mercury', Thursday: 'Jupiter', Friday: 'Venus', Saturday: 'Saturn' };
   const md2 = t => { const d = new Date(t); return [d.getUTCMonth() + 1, d.getUTCDate()]; };
   const BLN0 = Date.UTC(2000, 0, 6, 18, 14), SYN = 29.530588853, SID = 27.321661;
@@ -984,6 +1017,7 @@ const GE = (() => {
     if (tm) ms += (+tm[1] * 60 + +tm[2]) * 6e4 - (+g.tz || 0) * 36e5;
     const sk = sky(ms), moonSign = g.moonOverride || sk.moon;
     phrase(moonSign, 'sky'); phrase(sk.sun, 'sky'); phrase(sk.phase, 'sky');
+    const mRuler = SIGN_RULER[moonSign]; if (mRuler) for (const k of cips) if (satOK(k, gem(mRuler, k))) add(gem(mRuler, k), `the Moon is in ${moonSign}, ruled by ${mRuler}: "${mRuler}" = ${gem(mRuler, k)} (${CIPHERS[k].short})`, 'sky', null, `"${mRuler}"`, null, null, { ph: mRuler, ck: k });
     add(sk.illum, `the Moon is ${sk.illum}% lit`, 'sky'); add(sk.age, `the Moon is ${sk.age} days old`, 'sky'); add(bln(ms), `Brown Lunation #${bln(ms)}`, 'sky');
     for (const p of g.phrases || []) phrase(p, 'phrase');
     const facts = new Map();
@@ -1039,6 +1073,7 @@ const GE = (() => {
     for (const side of ['home', 'away']) for (const [k, lab] of TD) {
       const t = pd(teams[side][k]); if (isNaN(t) || t >= gt) continue;
       const l = lab.replace('{opp}', nameOf(side === 'home' ? 'away' : 'home')).replace('{ven}', side === 'home' ? 'at home' : 'on the road');
+      dateAsNum(t, `${nameOf(side)}'s ${l}`, 'teamdate', side);
       spanFam(t, gt, `since ${nameOf(side)}'s ${l} (${fmt(t)} → ${fmt(gt)})`, 'teamdate', side, true);
     }
     // key dates and the event library
@@ -1145,13 +1180,14 @@ const GE = (() => {
 
     // jersey numbers checked against the match date (directly or one prime/composite step) and the player's own record
     const dayWords = new Map();
-    for (const w of [wd, ruler, moonSign, sk.sun]) for (const k of cips) { const v = gem(w, k); if (satOK(k, v) && !dayWords.has(v)) dayWords.set(v, `"${w}" = ${v} (${CIPHERS[k].short})`); }
+    for (const w of [wd, ruler, moonSign, sk.sun, SIGN_RULER[moonSign]].filter(Boolean)) for (const k of cips) { const v = gem(w, k); if (satOK(k, v) && !dayWords.has(v)) dayWords.set(v, `"${w}" = ${v} (${CIPHERS[k].short})`); }
     const dayFact = n => facts.get(n) || dayWords.get(n) || null;
     const jerseys = [];
     for (const p of g.people || []) {
       if (!p.name || !has(p.jersey) || s.cats.jersey === false) continue;
       const j = +p.jersey, found = [];
       for (const b of base) if (b.person === p.name && b.fam != null && b.n === j && PRIMARY.has(b.form) && !found.some(x => x.includes(b.t))) found.push(`#${j} = ${b.t}`);
+      { const os = p.side === 'away' ? 'home' : 'away', ot = teams[os] || {}; for (const w of [ot.name, ...String(ot.aliases || '').split(',')].map(x => String(x || '').trim()).filter(Boolean)) for (const k of cips) if (gem(w, k) === j) found.push(`#${j} = opponent "${w}" = ${j} (${CIPHERS[k].short})`); }
       if (dayFact(j)) found.push(`#${j} matches ${dayFact(j)}`);
       for (const l of links(j, {})) if (dayFact(l.n)) found.push(`${l.t}, which matches ${dayFact(l.n)}`);
       for (const r of g.records || []) if (r.who && r.who.trim().toLowerCase() === p.name.trim().toLowerCase() && has(r.w) && has(r.l) && +`${r.w}${r.l}` === j) found.push(`#${j} matches his ${r.split || ''} record ${r.w}-${r.l}`.replace('  ', ' '));
@@ -1490,12 +1526,12 @@ const SPORTS = {
 };
 const cfg = () => { const g = S.game, p = SPORTS[g.sport] || SPORTS.epl; return g.sport === 'other' ? { draws: !!g.custom?.draws, otl: false, ptsWin: +g.custom?.ptsWin || 0, ptsDraw: +g.custom?.ptsDraw || 0, stat: g.custom?.stat ?? 'goals', scoreCfg: { max: 5, maxTotal: 7 } } : p; };
 
-const LIB_DEFAULT = ['Skull and Bones', 'Skull and Crossbones', 'Jesuit Order', 'Society of Jesus', 'Jesuit', 'Freemasonry', 'Freemason', 'Scottish Rite', 'Bavarian Illuminati', 'Illuminati', 'Pope Francis', 'Pope Leo', 'Vatican', 'Knights Templar'];
+const LIB_DEFAULT = ['Skull and Bones', 'Skull and Crossbones', 'Jesuit Order', 'Society of Jesus', 'Jesuit', 'Freemasonry', 'Freemason', 'Scottish Rite', 'Bavarian Illuminati', 'Illuminati', 'Pope Francis', 'Pope Leo', 'Vatican', 'Knights Templar', 'Ignatius of Loyola', 'Loyola'];
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const blank = sport => { const p = SPORTS[sport] || SPORTS.epl; return { sport, date: today(), time: p.time || '15:00', tz: p.tz ?? 0, moonOverride: '', custom: { draws: true, ptsWin: 3, ptsDraw: 1, stat: 'goals' }, home: { name: '', aliases: '', city: '', firstGame: '' }, away: { name: '', aliases: '', city: '', firstGame: '' }, phrases: [], people: [], records: [], keyDates: [], numbers: [] }; };
 const EVENTS_DEFAULT = [
   ['Yale founded', '1701-10-09', 'soc'], ['Skull and Bones founded', '1832-12-01', 'soc'], ['William Huntington Russell died', '1885-05-19', 'soc'],
-  ['Jesuits approved by the Pope', '1540-09-27', 'soc'], ['Jesuits first vows', '1534-08-15', 'soc'],
+  ['Jesuits approved by the Pope', '1540-09-27', 'soc'], ['Ignatius of Loyola wounded at Pamplona', '1521-05-20', 'soc', false, 'ig1'], ['Ignatius of Loyola died', '1556-07-31', 'soc', false, 'ig2'], ['Ignatius of Loyola beatified', '1609-07-27', 'soc', false, 'ig3'], ['Ignatius of Loyola canonised', '1622-03-12', 'soc', false, 'ig4'], ['Feast of Ignatius of Loyola', '2000-07-31', 'soc', true, 'ig5'], ['Jesuits first vows', '1534-08-15', 'soc'],
   ['9/11 attacks', '2001-09-11', 's911'], ['World Trade Center opened', '1973-04-04', 's911'], ['1993 WTC bombing', '1993-02-26', 's911'], ['One World Trade Center opened', '2014-11-03', 's911'],
   ['Pope Francis born', '1936-12-17', 'pap'], ['Pope Francis elected', '2013-03-13', 'pap'], ['Pope Francis White House visit', '2015-09-23', 'pap'], ['Pope Francis died', '2025-04-21', 'pap'],
   ['Pope Leo XIV born', '1955-09-14', 'pap'], ['Pope Leo XIV elected', '2025-05-08', 'pap'], ['Vatican City founded', '1929-02-11', 'pap'],
@@ -1507,7 +1543,7 @@ const EVENTS_DEFAULT = [
   ['Queen Elizabeth II died', '2022-09-08', 'hist'], ['Back to the Future released', '1985-07-03', 'hist'],
   ['Premier League founded', '1992-02-20', 'sport'], ['First Premier League matchday', '1992-08-15', 'sport'], ['NFL founded', '1920-09-17', 'sport'], ['NHL founded', '1917-11-26', 'sport'], ['NBA founded', '1946-06-06', 'sport'], ['Super Bowl LI in Houston', '2017-02-05', 'sport'],
   ['Christmas', '2000-12-25', 'hol', true]
-].map(([name, date, group, annual], i) => ({ id: 'e' + i, name, date, group, on: true, annual: !!annual }));
+].map(([name, date, group, annual, id], i) => ({ id: id || 'e' + i, name, date, group, on: true, annual: !!annual }));
 const FAMOUS_DEFAULT = [
   ['Albert Einstein', '1879-03-14'], ['Abraham Lincoln', '1809-02-12'], ['George Washington', '1732-02-22'], ['John F. Kennedy', '1917-05-29'], ['Martin Luther King', '1929-01-15'],
   ['Ronald Reagan', '1911-02-06'], ['Donald Trump', '1946-06-14'], ['Barack Obama', '1961-08-04'], ['Joe Biden', '1942-11-20'], ['Winston Churchill', '1874-11-30'], ['Napoleon Bonaparte', '1769-08-15'],
@@ -1691,7 +1727,13 @@ function calibrate() {
 }
 
 /* ---------- run the engine ---------- */
-const engineSettings = () => { const c = cfg(), st = S.set; return { ...st, draws: c.draws, otl: !!c.otl, ptsWin: c.ptsWin, ptsDraw: c.ptsDraw, ptsOtl: c.ptsOtl || 0, ptsTie: c.ptsTie || 0, stat: c.stat, scoreCfg: c.scoreCfg || null, learned: LW, temp: CAL.T, themes: [...SYMBOLS, ...(st.myThemes || [])], seasonStarts: (st.seasonStarts || {})[S.game.sport] || [],
+// one-time: add newer default events and phrases to settings saved before they existed (the user's own edits stay)
+function addNewDefaults(st) {
+  if (st.addedIgnatius) return; st.addedIgnatius = true;
+  st.events = st.events || []; for (const e of EVENTS_DEFAULT) if (/^ig\d$/.test(e.id) && !st.events.some(x => x.id === e.id)) st.events.push({ ...e });
+  st.library = st.library || []; for (const w of ['Ignatius of Loyola', 'Loyola']) if (!st.library.some(x => x.toLowerCase() === w.toLowerCase())) st.library.push(w);
+}
+const engineSettings = () => { const c = cfg(), st = S.set; addNewDefaults(st); return { ...st, draws: c.draws, otl: !!c.otl, ptsWin: c.ptsWin, ptsDraw: c.ptsDraw, ptsOtl: c.ptsOtl || 0, ptsTie: c.ptsTie || 0, stat: c.stat, scoreCfg: c.scoreCfg || null, learned: LW, temp: CAL.T, themes: [...SYMBOLS, ...(st.myThemes || [])], seasonStarts: (st.seasonStarts || {})[S.game.sport] || [],
   events: st.useEvents ? (st.events || []).filter(e => e.on !== false && (st.evGroups || {})[e.group] !== false) : [] }; };
 const ready = () => S.game.home.name && S.game.away.name;
 function run() {
