@@ -1469,13 +1469,13 @@ const GE = (() => {
         for (const [c, how] of cands) if (c >= 1 && facts.has(c) && !seenSD.has(b.t)) { seenSD.add(b.t); spanDay.push({ n: c, span: b.t, text: `${cap1(b.t)}: ${how}${c}, ${facts.get(c)}.` }); }
       }
       // the story in his name: a symbol in the name opens a theme of words and dates
-      const story = [], echo = [], seenS = new Set(), low = allForms.map(f => f.t.toLowerCase()).join(' | ');
+      const story = [], echo = [], deep = [], seenS = new Set(), low = allForms.map(f => f.t.toLowerCase()).join(' | ');
       if (s.stories !== false) for (const th of s.themes || []) {
         const every = (th.triggers || []).includes('*'); // '*' opens the theme for every player, but only his own name or shirt counts
         if (!every && !(th.triggers || []).some(t => low.includes(t))) continue;
         const wv = nameVals((th.words || []).map(t => ({ t, form: 'symbol' })));
-        if (has(p.jersey)) for (const r of wv.get(+p.jersey) || []) if (echo.length < 6) echo.push({ n: +p.jersey, mine: { t: `shirt #${p.jersey}` }, theirs: r });
-        for (const [v, mine] of pv) for (const r of wv.get(v) || []) if (!mine.some(m => m.t.toLowerCase() === r.t.toLowerCase()) && echo.length < 6 && !echo.some(e => e.theirs.t === r.t)) echo.push({ n: v, mine: mine[0], theirs: r });
+        if (!every && has(p.jersey)) for (const r of wv.get(+p.jersey) || []) if (echo.length < 6) echo.push({ n: +p.jersey, mine: { t: `shirt #${p.jersey}` }, theirs: r });
+        if (!every) for (const [v, mine] of pv) for (const r of wv.get(v) || []) if (!mine.some(m => m.t.toLowerCase() === r.t.toLowerCase()) && echo.length < 6 && !echo.some(e => e.theirs.t === r.t)) echo.push({ n: v, mine: mine[0], theirs: r });
         const evs = [], ser = new Map();
         for (const e of th.events || []) {
           const et = pd(e.date); if (isNaN(et)) continue;
@@ -1484,11 +1484,24 @@ const GE = (() => {
           if (et !== gt) evs.push({ name: e.name, t: et });
         }
         for (const k of ser.values()) { if (k.last) evs.push(k.last); if (k.next) evs.push(k.next); }
+        if (every) {
+          // a theme open to every player needs depth: 4+ kinds of tie on one number, at least one his own and one from the theme
+          const ties = new Map(), tie = (n, kind, text) => { if (!(n >= 10)) return; if (!ties.has(n)) ties.set(n, new Map()); if (!ties.get(n).has(kind)) ties.get(n).set(kind, text); };
+          for (const [v, rs] of pv) tie(v, 'name', rd(rs[0]));
+          if (has(p.jersey)) tie(+p.jersey, 'shirt', `shirt #${p.jersey}`);
+          for (const e of list) tie(e.n, 'goal', e.t);
+          for (const [v, rs] of wv) tie(v, 'word', rd(rs[0]));
+          for (const e of evs) { const past = e.t < gt, [a, b] = past ? [e.t, gt] : [gt, e.t]; for (const x of spansX(a, b, s.inclusive)) tie(x.n, 'date', `${x.t} ${past ? 'after' : 'before'} ${e.name} (${fmt(e.t)})`); }
+          for (const [n, l] of facts) tie(n, 'day', l);
+          dateNums(gt).forEach(x => tie(x.n, 'day', `date numerology ${x.n}`));
+          for (const [n, m] of ties) { const k = [...m.keys()]; if (k.length >= 4 && k.some(x => x === 'name' || x === 'shirt' || x === 'goal') && k.some(x => x === 'word' || x === 'date')) deep.push({ n, theme: th.name, ties: [...m.values()] }); }
+          continue;
+        }
         for (const e of evs) {
           const past = e.t < gt, [a, b] = past ? [e.t, gt] : [gt, e.t];
           for (const x of spansX(a, b, s.inclusive)) {
             if (x.n < 10) continue;
-            const mine = pv.get(x.n), word = every ? null : wv.get(x.n), r = mine ? mine[0] : word ? word[0] : null; if (!r) continue;
+            const mine = pv.get(x.n), word = wv.get(x.n), r = mine ? mine[0] : word ? word[0] : null; if (!r) continue;
             const key = x.n + '|' + r.t + (every ? '|' + e.name : ''); if (seenS.has(key)) continue; seenS.add(key);
             story.push({ n: x.n, strong: !!mine, every, theme: th.name, text: `${rd(r)}, and the match is ${x.t} ${past ? 'after' : 'before'} ${e.name} (${fmt(e.t)}).` });
           }
@@ -1520,7 +1533,7 @@ const GE = (() => {
       for (const x of twins.slice(0, 2)) pf.push({ twin: true, n: x.n, text: `Birthday twin: ${rd(x.mine[0])} and ${rd(x.theirs[0])}, and the match is ${x.n} days ${x.how} ${x.famous}'s birthday (born ${x.born}).`, w: 60 });
       if (jc) pf.push({ jersey: true, n: jc.jersey, text: `${p.name} wears #${jc.jersey}: ${jc.why.join('; ')}.` });
       for (const m of matches) for (const h of m.sc.hits) if (h.hop === 0 || h.chainWith) pf.push({ n: m.e.n, chain: !!h.chainWith, text: h.chainWith ? `${cap1(h.t)}: the same span also gives ${h.chainWith.x.n}, ${h.chainWith.fact}. ${m.e.t}.` : `${cap1(h.t)} → ${m.e.t}`, w: h.chainWith ? 100 : h.wt });
-      scorers.push({ name: p.name, side: p.side, label: p.name, entries: list, matches, C: st.C, web: st.web, webSrc: st.webSrc, links: st.links, ...bl, zBase: bl.z, z: bl.z + jb + nd + tb + sdb + stb, jersey: jc || null, dayName, twins, spanDay, story, echo, all, forms: allForms, findings: pf.slice(0, 1).concat(pf.slice(1).sort((a, b) => (b.w || 0) - (a.w || 0))).slice(0, 8) });
+      scorers.push({ name: p.name, side: p.side, label: p.name, entries: list, matches, C: st.C, web: st.web, webSrc: st.webSrc, links: st.links, ...bl, zBase: bl.z, z: bl.z + jb + nd + tb + sdb + stb, jersey: jc || null, dayName, twins, spanDay, story, echo, deep: deep.sort((a, b) => b.ties.length - a.ties.length || a.n - b.n), all, forms: allForms, findings: pf.slice(0, 1).concat(pf.slice(1).sort((a, b) => (b.w || 0) - (a.w || 0))).slice(0, 8) });
     }
     scorers.sort((a, b) => b.z - a.z);
     const scorerPick = scorers[0] && scorers[0].z >= (s.scorerZ ?? 1.5) ? scorers[0] : null;
@@ -1640,7 +1653,7 @@ const SYMBOLS = [
       ['the lunar eclipse of Aug 2026', '2026-08-28'], ['the annular eclipse of Feb 2027', '2027-02-06'], ['the Eclipse of the Century', '2027-08-02']
     ].map(([name, date, series, annual]) => ({ name, date, series: series || '', annual: !!annual })) },
   { name: 'Presidents (Trump)', triggers: ['*'],
-    words: ['Donald Trump', 'Trump', 'Donald', 'Donald J Trump', 'President Trump', 'Forty Seven', 'Forty Five', 'President', 'White House', 'MAGA', 'Make America Great Again', 'JD Vance', 'Joe Biden', 'Barack Obama', 'Melania Trump'],
+    words: ['Donald Trump', 'Trump', 'Donald', 'Donald J Trump', 'President Trump', 'Forty Seven', 'Forty Five', 'President', 'White House', 'MAGA', 'Make America Great Again'],
     events: [
       ["Trump's birthday", '2000-06-14', '', true], ['Inauguration Day', '2000-01-20', '', true], ["Trump's 2024 election win", '2000-11-05', '', true], ['the 4th of July', '2000-07-04', '', true],
       ['Trump took office as the 45th President', '2017-01-20'], ['Trump took office as the 47th President', '2025-01-20'], ['Trump won the 2016 election', '2016-11-08'],
@@ -2357,6 +2370,7 @@ function renderPlayerDetail() {
   const p = R.scorers.find(x => x.name === selPlayer), el = $('pDetail'); if (!p || !el) return;
   const [w] = sword(p.z);
   el.innerHTML = `<h2>${esc(p.name)}</h2><p class="muted small">${esc(nm(p.side))}. ${w} connections, beating ${pc(p.pct)} of random number sets${[p.jersey && 'jersey', p.dayName?.length && 'name fits the day', p.spanDay?.length && 'span fits the day', p.story?.length && 'name story', p.twins?.length && 'birthday twin'].filter(Boolean).map((x, i, a) => (i ? (i === a.length - 1 ? ' and ' : ', ') : ', ') + x).join('')}${p.jersey || p.dayName?.length || p.spanDay?.length || p.story?.length || p.twins?.length ? ' bonus included' : ''}.</p>
+    ${p.deep?.length ? `<div class="jbox jstory"><span class="jnum">${p.deep[0].n}</span><div><b>Deep link</b><div class="muted small">${esc(p.deep[0].theme)}</div>${p.deep.slice(0, 4).map(x => `<div><b class="num">${x.n}</b>: ${x.ties.map(esc).join(' · ')}</div>`).join('')}</div></div>` : ''}
     ${p.story?.length || p.echo?.length ? `<div class="jbox jstory"><span class="jnum">${(p.story[0] || p.echo[0]).n}</span><div><b>The story in his name</b><div class="muted small">${esc(p.story[0]?.theme || '')}</div>${[...new Set(p.echo.map(e => e.n))].map(n => { const es = p.echo.filter(e => e.n === n); return `<div>${esc(`${es[0].mine.ck ? `"${es[0].mine.t}" = ${n} (${GE.CIPHERS[es[0].mine.ck].short})` : `${es[0].mine.t} = ${n}`}, the same as ${es.map(e => `"${e.theirs.t}" (${GE.CIPHERS[e.theirs.ck].short})`).join(', ')}`)}</div>`; }).join('')}${p.story.slice(0, 8).map(x => `<div>${esc(x.text)}</div>`).join('')}</div></div>` : ''}
     ${p.spanDay?.length ? `<div class="jbox"><span class="jnum">${p.spanDay[0].n}</span><div><b>His span fits the day</b>${p.spanDay.slice(0, 4).map(x => `<div>${esc(x.text)}</div>`).join('')}</div></div>` : ''}
     ${p.dayName?.length ? `<div class="jbox"><span class="jnum">${p.dayName[0].n}</span><div><b>His name fits the day</b>${p.dayName.slice(0, 6).map(x => `<div>${esc(x.reads.slice(0, 3).map(r => `"${r.t}" = ${r.v} (${GE.CIPHERS[r.ck].short})`).join(', '))} matches ${esc(x.day)}</div>`).join('')}</div></div>` : ''}
