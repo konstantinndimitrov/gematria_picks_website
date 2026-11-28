@@ -644,6 +644,48 @@ td{transition:background-color var(--d2) var(--ease-out)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ct-row,.chainnote{animation:none!important}}
 
+/* ===== players: broadcast line-up ===== */
+.pbanner{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s5);align-items:center;width:100%;text-align:left;background:var(--bg-1);border:1px solid var(--line);border-radius:var(--r3);padding:var(--s5) var(--s6);min-height:0;color:var(--ink);font:inherit;cursor:pointer}
+@media (hover:hover) and (pointer:fine){.pbanner:hover{border-color:var(--c);background:var(--bg-1)}}
+.pbanner.none{cursor:default;grid-template-columns:1fr}
+.pb-sh{font-family:var(--font-display);font-size:clamp(44px,6vw,72px);font-weight:600;color:var(--c);line-height:1;letter-spacing:-.04em}
+.pb-main{display:grid;gap:4px;min-width:0}
+.pb-nm{font-family:var(--font-display);font-size:clamp(24px,3vw,36px);font-weight:600;letter-spacing:-.02em}
+.pb-top{color:var(--ink-2);font-size:var(--t-14);max-width:80ch}
+.pring{width:56px;height:56px;flex:none}.pring.big{width:104px;height:104px}
+.pring text{font-family:var(--font-num);font-size:11px;fill:var(--ink)}
+.pr-arc{animation:ringIn 500ms var(--ease-out) both}
+@keyframes ringIn{from{opacity:0;transform:rotate(-30deg);transform-origin:28px 28px}}
+.pcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--s5);margin-top:var(--s5);align-items:start}
+.pteam{display:grid;gap:var(--s2)}
+.pteam header{display:flex;align-items:baseline;gap:var(--s3);padding-bottom:var(--s2);border-bottom:2px solid var(--c);margin-bottom:var(--s2)}
+.pteam header b{font-family:var(--font-display);font-size:var(--t-20);font-weight:600}
+.pteam header span{font-family:var(--font-num);font-size:var(--t-12);text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3)}
+.pc{background:var(--bg-1);border:1px solid var(--line);border-radius:var(--r3);overflow:clip;transition:border-color var(--d2) var(--ease-out)}
+.pc.pick{border-color:var(--accent-line)}
+.pc.open{border-color:var(--c)}
+.pc-head{display:grid;grid-template-columns:56px minmax(0,1fr) 56px 16px;gap:var(--s3);align-items:center;width:100%;min-height:76px;padding:var(--s3) var(--s4);border:0;border-radius:0;background:transparent;color:var(--ink);text-align:left;font:inherit}
+@media (hover:hover) and (pointer:fine){.pc-head:hover{background:var(--bg-2)}}
+.pc-head:active{transform:none}
+.pc-sh{font-family:var(--font-display);font-size:34px;font-weight:600;color:var(--c);text-align:center;line-height:1}
+.pc-main{display:grid;gap:2px;min-width:0}
+.pc-nm{font-weight:600;font-size:var(--t-16);display:flex;align-items:center;gap:var(--s2)}
+.pc-nm em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.pc-top{font-size:var(--t-13);color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pc-chev{width:10px;height:10px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:rotate(45deg) translateY(-3px);transition:transform var(--d2) var(--ease-out)}
+.pc.open .pc-chev{transform:rotate(225deg) translateY(-3px)}
+.pdrop{border-top:1px solid var(--line);padding:var(--s4);animation:paneIn 220ms var(--ease-out) both}
+.pdrop>h2{display:none}
+.pdrop .jbox{margin:var(--s2) 0}
+.pc.rise{animation-name:paneIn}
+@media (max-width:700px){.pbanner{grid-template-columns:auto minmax(0,1fr);padding:var(--s4)}.pbanner .pring{display:none}.pc-head{grid-template-columns:44px minmax(0,1fr) 48px 12px;gap:var(--s2);padding:var(--s3)}.pc-sh{font-size:26px}.pring{width:48px;height:48px}}
+@media (prefers-reduced-motion:reduce){.pr-arc,.pdrop{animation:none!important}}
+
+.pc-head{scroll-margin-top:24px}
+.pdrop{display:flex;flex-direction:column}
+.pdrop>*{order:3}.pdrop>.jbox{order:1}.pdrop>.jstory{order:2}
+@media (max-width:700px){.pc-head{scroll-margin-top:80px}.pdrop .jbox{flex-direction:column;align-items:flex-start;gap:var(--s2)}.pdrop .jnum{font-size:var(--t-24)}}
+
 </style>
 </head>
 <body>
@@ -2226,21 +2268,22 @@ function renderPlayers() {
   if (!c.stat) { body.innerHTML = `<div class="card"><div class="empty-state"><h2>No player decode for this sport</h2><p class="muted">This sport has no scoring stat set. Choose one in Setup to decode players.</p></div></div>`; return; }
   const ps = R.scorers;
   if (!ps.length) { body.innerHTML = `<div class="card"><div class="empty-state"><h2>No players yet</h2><p class="muted">Add players with their ${esc(c.stat)} in Setup, step 2. Each one is decoded with his own name, birthday, goal dates and jersey.</p><a href="#setup" tabindex="-1"><button class="pri">Add players in Setup</button></a></div></div>`; return; }
-  if (!selPlayer || !ps.some(p => p.name === selPlayer)) selPlayer = (R.scorerPick || ps[0]).name;
-  const sp = R.scorerPick;
-  body.innerHTML = `<div class="verdict slim"><div class="hdr"><div class="lbl">Goalscorers</div><h1 style="font-size:clamp(24px,3vw,32px)">${sp ? `${esc(sp.name)} <span class="vs">to score</span>` : 'No clear scorer pick'}</h1>
-      <p class="small muted" style="margin:0">Each player is decoded only with his own name, birthday, goal dates, game counts and jersey, plus the match day and the famous-people list. This is separate from the match result.</p></div></div>
-    <div class="card"><div class="hd"><div><h2 class="sec-title">Who connects most</h2><div class="sub">How each player's numbers beat random sets. Tap a bar to open him.</div></div></div>
-      <div class="pbars" role="list">${ps.slice().sort((a, b) => b.pct - a.pct).map((p, i) => `<button class="plbar${R.scorerPick === p ? ' pick' : ''}" role="listitem" data-player="${esc(p.name)}" style="--c:${OC[p.side] || 'var(--draw)'};--i:${Math.min(i, 12)}" aria-label="${esc(p.name)}, ${esc(nm(p.side))}: beats ${pc(p.pct)} of random sets${R.scorerPick === p ? ', scorer pick' : ''}"><span class="pnm">${esc(p.name)}</span><span class="ptr"><span data-w="${(p.pct * 100).toFixed(1)}"></span></span><span class="num pv">${pc(p.pct)}${R.scorerPick === p ? '<em>Pick</em>' : ''}</span></button>`).join('')}</div>
-      <div class="slegend"><span class="small muted"><i class="dot" style="background:var(--home)"></i>${esc(nm('home'))} <i class="dot" style="background:var(--away);margin-left:10px"></i>${esc(nm('away'))}</span><span class="small muted">50% = chance</span></div></div>
-    <div class="card" id="afterBox"></div>
-    <div class="pgrid"><div class="plist" role="list">${ps.map(p => { const [w, cl] = sword(p.z); return `<button class="pcard${p.name === selPlayer ? ' on' : ''}" data-player="${esc(p.name)}" style="--c:${OC[p.side] || 'var(--draw)'}">
-      <span class="pn">${esc(p.name)}</span><span class="muted small">${esc(nm(p.side))}</span>
-      <span class="pz"><span class="sw ${cl}">${w}</span>, beats ${pc(p.pct)}</span>
-      <span class="pchips">${p.entries.map(e => `<span class="pchip${p.matches.some(m => m.e === e) ? ' hit' : ''}">${e.n}<small>${esc(e.kind || '')}</small></span>`).join('')}</span>
-      <span class="pbadges">${R.scorerPick === p ? '<span class="badge">Pick</span>' : ''}${p.jersey ? `<span class="badge jb">#${p.jersey.jersey} fits the date</span>` : ''}${p.dayName?.length ? `<span class="badge jb">Name fits the day</span>` : ''}${p.spanDay?.length ? `<span class="badge jb">Span fits the day</span>` : ''}${p.story?.some(x => !x.every) ? `<span class="badge jb">Name story</span>` : ''}${p.twins?.length ? `<span class="badge jb">Birthday twin</span>` : ''}</span></button>`; }).join('')}</div>
-    <div class="card" id="pDetail" style="margin:0"></div></div>`;
-  renderAfter(); renderPlayerDetail(); animateIn(body); stagger(body, '.pcard');
+  if (selPlayer && !ps.some(p => p.name === selPlayer)) selPlayer = null;
+  const sp = R.scorerPick, shirt = p => g0(p.name)?.jersey, g0 = n => (S.game.people || []).find(x => x.name === n);
+  // strength ring: share of random sets the player's numbers beat
+  const ring = (p, big) => { const r = 22, C = 2 * Math.PI * r, L = C * p.pct; return `<svg class="pring${big ? ' big' : ''}" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="${r}" fill="none" stroke="var(--line)" stroke-width="5"/><circle class="pr-arc" cx="28" cy="28" r="${r}" fill="none" stroke="var(--c)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${L.toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 28 28)"/><text x="28" y="32" text-anchor="middle">${Math.round(p.pct * 100)}</text></svg>`; };
+  const card = p => { const open = p.name === selPlayer, j = shirt(p);
+    return `<div class="pc${open ? ' open' : ''}${sp === p ? ' pick' : ''}" style="--c:${OC[p.side] || 'var(--draw)'}">
+      <button class="pc-head" data-player="${esc(p.name)}" aria-expanded="${open}" aria-controls="pDetail">
+        <span class="pc-sh num">${j !== '' && j != null ? esc(j) : '–'}</span>
+        <span class="pc-main"><span class="pc-nm">${esc(p.name)}${sp === p ? '<em>Pick</em>' : ''}</span><span class="pc-top">${esc(p.findings[0]?.text || 'No connection yet')}</span></span>
+        ${ring(p)}<span class="pc-chev" aria-hidden="true"></span></button>
+      ${open ? '<div class="pdrop" id="pDetail"></div>' : ''}</div>`; };
+  const team = sd => { const tp = ps.filter(p => p.side === sd); return tp.length ? `<section class="pteam" style="--c:${OC[sd]}"><header><b>${esc(nm(sd))}</b><span>${tp.length} player${tp.length === 1 ? '' : 's'}</span></header>${tp.sort((a, b) => b.pct - a.pct).map(card).join('')}</section>` : ''; };
+  body.innerHTML = `${sp ? `<button class="pbanner" data-player="${esc(sp.name)}" style="--c:${OC[sp.side] || 'var(--draw)'}"><span class="pb-sh num">#${esc(shirt(sp) ?? '–')}</span><span class="pb-main"><span class="eyebrow">Scorer pick</span><span class="pb-nm">${esc(sp.name)}</span><span class="pb-top">${esc(sp.findings[0]?.text || '')}</span></span>${ring(sp, true)}</button>` : `<div class="pbanner none"><span class="pb-main"><span class="eyebrow">Scorer pick</span><span class="pb-nm">No clear pick</span></span></div>`}
+    <div class="pcols">${team('home')}${team('away')}</div>
+    <div class="card" id="afterBox"></div>`;
+  renderAfter(); renderPlayerDetail(); animateIn(body); stagger(body, '.pc');
 }
 /* ---------- after the match: what fitted the real score and scorers ---------- */
 function renderAfter() {
@@ -2314,7 +2357,7 @@ function renderPlayerDetail() {
   const p = R.scorers.find(x => x.name === selPlayer), el = $('pDetail'); if (!p || !el) return;
   const [w] = sword(p.z);
   el.innerHTML = `<h2>${esc(p.name)}</h2><p class="muted small">${esc(nm(p.side))}. ${w} connections, beating ${pc(p.pct)} of random number sets${[p.jersey && 'jersey', p.dayName?.length && 'name fits the day', p.spanDay?.length && 'span fits the day', p.story?.length && 'name story', p.twins?.length && 'birthday twin'].filter(Boolean).map((x, i, a) => (i ? (i === a.length - 1 ? ' and ' : ', ') : ', ') + x).join('')}${p.jersey || p.dayName?.length || p.spanDay?.length || p.story?.length || p.twins?.length ? ' bonus included' : ''}.</p>
-    ${p.story?.length || p.echo?.length ? `<div class="jbox"><span class="jnum">${(p.story[0] || p.echo[0]).n}</span><div><b>The story in his name</b><div class="muted small">${esc(p.story[0]?.theme || '')}</div>${[...new Set(p.echo.map(e => e.n))].map(n => { const es = p.echo.filter(e => e.n === n); return `<div>${esc(`${es[0].mine.ck ? `"${es[0].mine.t}" = ${n} (${GE.CIPHERS[es[0].mine.ck].short})` : `${es[0].mine.t} = ${n}`}, the same as ${es.map(e => `"${e.theirs.t}" (${GE.CIPHERS[e.theirs.ck].short})`).join(', ')}`)}</div>`; }).join('')}${p.story.slice(0, 8).map(x => `<div>${esc(x.text)}</div>`).join('')}</div></div>` : ''}
+    ${p.story?.length || p.echo?.length ? `<div class="jbox jstory"><span class="jnum">${(p.story[0] || p.echo[0]).n}</span><div><b>The story in his name</b><div class="muted small">${esc(p.story[0]?.theme || '')}</div>${[...new Set(p.echo.map(e => e.n))].map(n => { const es = p.echo.filter(e => e.n === n); return `<div>${esc(`${es[0].mine.ck ? `"${es[0].mine.t}" = ${n} (${GE.CIPHERS[es[0].mine.ck].short})` : `${es[0].mine.t} = ${n}`}, the same as ${es.map(e => `"${e.theirs.t}" (${GE.CIPHERS[e.theirs.ck].short})`).join(', ')}`)}</div>`; }).join('')}${p.story.slice(0, 8).map(x => `<div>${esc(x.text)}</div>`).join('')}</div></div>` : ''}
     ${p.spanDay?.length ? `<div class="jbox"><span class="jnum">${p.spanDay[0].n}</span><div><b>His span fits the day</b>${p.spanDay.slice(0, 4).map(x => `<div>${esc(x.text)}</div>`).join('')}</div></div>` : ''}
     ${p.dayName?.length ? `<div class="jbox"><span class="jnum">${p.dayName[0].n}</span><div><b>His name fits the day</b>${p.dayName.slice(0, 6).map(x => `<div>${esc(x.reads.slice(0, 3).map(r => `"${r.t}" = ${r.v} (${GE.CIPHERS[r.ck].short})`).join(', '))} matches ${esc(x.day)}</div>`).join('')}</div></div>` : ''}
     ${p.twins?.length ? `<div class="jbox"><span class="jnum">${p.twins[0].n}</span><div><b>Birthday twin</b>${p.twins.slice(0, 4).map(x => `<div>${esc(`"${x.mine[0].t}" = ${x.n} (${GE.CIPHERS[x.mine[0].ck].short}) and "${x.theirs[0].t}" = ${x.n} (${GE.CIPHERS[x.theirs[0].ck].short}). The match is ${x.n} days ${x.how} ${x.famous}'s birthday (born ${x.born}).`)}</div>`).join('')}</div></div>` : ''}
@@ -2333,8 +2376,10 @@ function renderPlayerDetail() {
 $('playersBody').addEventListener('click', e => {
   const ab = e.target.closest('[data-ask="story"]'); if (ab) { askStory(ab); return; }
   const b = e.target.closest('[data-player]'); if (!b) return;
-  selPlayer = b.dataset.player; document.querySelectorAll('.pcard').forEach(x => x.classList.toggle('on', x === b)); renderPlayerDetail();
-  if (matchMedia('(max-width: 860px)').matches) $('pDetail').scrollIntoView?.({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
+  const name = b.dataset.player; selPlayer = selPlayer === name && !b.classList.contains('pbanner') ? null : name; // a card toggles its drop-down; the banner always opens the pick
+  webFocus = null; renderPlayers();
+  const head = [...document.querySelectorAll('#playersBody .pc-head')].find(x => x.dataset.player === selPlayer);
+  if (head) head.scrollIntoView?.({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
 });
 
 /* ---------- save pick / write-up ---------- */
