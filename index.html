@@ -1094,6 +1094,8 @@ const GE = (() => {
     const dy = doy(gt), left = diy(gt) - dy;
     add(dy, `${ord(dy)} day of the year`, 'doy'); add(left, `${left} days left in the year`, 'doy'); add(dn, `the ${ord(dn)} of the month`, 'doy');
     fact(dn, `the ${ord(dn)} of the month`); fact(dy, `day ${dy} of the year`); fact(left, `${left} days left in the year`);
+    // the match-day numbers spelled out and decoded ("one hundred sixteen")
+    for (const [n, l] of [...facts]) if (n >= 10 && n < 10000) { const w = numWords(n); for (const k of cips) { const v = gem(w, k); if (satOK(k, v)) add(v, `${l} in words: "${w}" = ${v} (${CIPHERS[k].short})`, 'num', null, `"${w}"`, null, null, { ph: w, ck: k }); } }
 
     // people
     for (const p of g.people || []) {
@@ -1125,6 +1127,8 @@ const GE = (() => {
         else spanFam(an.last, gt, `after ${p.name}'s birthday (${fmt(an.last)} → ${fmt(gt)})`, 'bday', ow, false);
         spanFam(gt, an.next, `before ${p.name}'s birthday (${fmt(gt)} → ${fmt(an.next)})`, 'bday', ow, false);
         dateAsNum(bt, `${p.name} born`, 'bday', ow);
+        spanFam(bt, gt, `since ${p.name} was born (${fmt(bt)} → ${fmt(gt)})`, 'bday', ow, true);
+        { const by = new Date(bt).getUTCFullYear(), bd = doy(bt); add(by, `${p.name} was born in ${by}`, 'bday', ow); add(bd, `${p.name} was born on day ${bd} of the year`, 'bday', ow); add(diy(bt) - bd, `${p.name} was born with ${diy(bt) - bd} days left in the year`, 'bday', ow); }
       }
       const goalDates = [];
       if (p.lastGoal) goalDates.push([p.lastGoal, `${p.name}'s last ${w1 || 'goal'}`]);
@@ -1162,6 +1166,7 @@ const GE = (() => {
       const eDoy = doy(et), eLeft = diy(et) - eDoy;
       add(eDoy, `${e.name} fell on day ${eDoy} of the year`, e.cat); add(eLeft, `${e.name} fell with ${eLeft} days left in the year`, e.cat);
       dateAsNum(et, e.name, e.cat);
+      if (!e.annual) add(new Date(et).getUTCFullYear(), `${e.name} in ${new Date(et).getUTCFullYear()}`, e.cat);
     }
     // club history: founded, stadium, trophies and other club dates (from the Clubs library)
     const clubDate = (label, ds, cat, owner, person) => {
@@ -1180,6 +1185,7 @@ const GE = (() => {
       const c = (s.clubs || {})[teams[side].name]; if (!c) continue; const nm0 = nameOf(side);
       if (c.stadium) phrase(c.stadium, 'club', side);
       clubDate(`${nm0} founded`, c.founded, 'club', side);
+      { const fy = +String(c.founded || '').slice(0, 4); if (fy > 1000) add(fy, `${nm0} founded in ${fy}`, 'club', side); }
       if (c.stadium) clubDate(`${c.stadium} opened`, c.opened, 'club', side);
       for (const x of c.dates || []) if (x.label) clubDate(x.label, x.date, 'club', side);
     }
@@ -1576,11 +1582,19 @@ const GE = (() => {
       sky: sk, moonSign, ruler, weekday: wd, dateLabel: fmt(gt), doy: dy, left, bln: bln(ms) };
   }
   const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  // American style, no "and": 599 -> "five hundred ninety nine"
+  function numWords(n) {
+    if (n < 20) return ONES[n]; if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? ' ' + ONES[n % 10] : '');
+    if (n < 1000) return ONES[Math.floor(n / 100)] + ' hundred' + (n % 100 ? ' ' + numWords(n % 100) : '');
+    return numWords(Math.floor(n / 1000)) + ' thousand' + (n % 1000 ? ' ' + numWords(n % 1000) : '');
+  }
   const FOLD = { 'ø': 'o', 'Ø': 'O', 'æ': 'ae', 'Æ': 'Ae', 'ß': 'ss', 'đ': 'd', 'Đ': 'D', 'ł': 'l', 'Ł': 'L', 'ı': 'i', 'œ': 'oe', 'Œ': 'Oe' };
   const fold = p => String(p).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[øØæÆßđĐłŁıœŒ]/g, c => FOLD[c]);
   const lc1 = t => t.charAt(0).toLowerCase() + t.slice(1);
 
-  return { EV_GROUPS, nameForms, FORM_LABEL, bln, spansX, CIPHERS, CATS, SIGNS, gem, letters, analyze, sky, links, isPrime, ord, dateNums, props, durations, breakdown, anniv, spans, pd, fmt, diff, addM, DAY, MONTHS, WD };
+  return { EV_GROUPS, numWords, nameForms, FORM_LABEL, bln, spansX, CIPHERS, CATS, SIGNS, gem, letters, analyze, sky, links, isPrime, ord, dateNums, props, durations, breakdown, anniv, spans, pd, fmt, diff, addM, DAY, MONTHS, WD };
 })();
 if (typeof module !== 'undefined') module.exports = GE;
 
