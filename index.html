@@ -618,6 +618,32 @@ td{transition:background-color var(--d2) var(--ease-out)}
 .bigbtn button{min-height:48px;padding:0 var(--s6)}
 @media (max-width:700px){.pagehead{padding-bottom:var(--s4)}.kpi b{font-size:var(--t-24)}}
 
+/* ===== the chain: next match check ===== */
+.chainnote{margin:0;width:100%;padding:var(--s2) var(--s3);border-radius:var(--r2);font-size:var(--t-13);border:1px solid var(--line);animation:paneIn 220ms var(--ease-out) both}
+.chainnote.yes{border-color:color-mix(in oklab,var(--pos) 50%,var(--line));color:var(--ink)}
+.chainnote.no{border-color:color-mix(in oklab,var(--warn) 50%,var(--line));color:var(--ink)}
+.chain-verdict{display:grid;gap:2px;padding:var(--s4);border-radius:var(--r2);background:var(--bg-0);border:1px solid var(--line);margin-bottom:var(--s4)}
+.chain-verdict.yes{border-color:color-mix(in oklab,var(--pos) 55%,var(--line))}.chain-verdict.no{border-color:color-mix(in oklab,var(--warn) 55%,var(--line))}
+.cv-l{font-size:var(--t-12);text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3)}
+.chain-verdict b{font-family:var(--font-display);font-size:var(--t-20);font-weight:600}
+.chain-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:var(--s4)}
+.chain-team{border:1px solid var(--line);border-radius:var(--r2);padding:var(--s4);display:grid;gap:var(--s2);background:var(--bg-0)}
+.chain-team header{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s2);margin-bottom:var(--s1)}
+.ct-from,.ct-to{font-family:var(--font-display);font-weight:600}
+.ct-arrow{color:var(--accent)}
+.ct-date{margin-left:auto;font-size:var(--t-12);color:var(--ink-3)}
+.ct-note{font-size:var(--t-12);color:var(--ink-3)}
+.ct-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:4px var(--s3);padding:var(--s2) var(--s3);border-radius:var(--r1);border:1px solid transparent;animation:paneIn 220ms var(--ease-out) both;animation-delay:calc(var(--i) * 60ms)}
+.ct-row.best{border-color:var(--accent-line);background:var(--accent-soft)}
+.ct-today{display:flex;align-items:center;gap:6px;font-size:var(--t-14)}
+.ct-today::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.ct-next{display:grid;gap:1px;font-size:var(--t-14)}
+.ct-bar{grid-column:1/-1}.ct-bar .meter{display:block;height:4px;border-radius:2px;background:var(--bg-3);overflow:hidden}.ct-bar .meter span{height:100%;background:var(--accent)}
+.chain-wait{display:flex;align-items:center;gap:var(--s3);color:var(--ink-2);padding:var(--s4) 0}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--accent);animation:spin 700ms linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.ct-row,.chainnote{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -1905,6 +1931,68 @@ function setDTab(k) {
   body.querySelectorAll('.pane').forEach(p => { const on = p.dataset.pane === k; p.hidden = !on; if (on && !motionOff()) { p.classList.remove('enter'); void p.offsetWidth; p.classList.add('enter'); } });
   moveMark(); if (k === 'map') { webVB = null; drawWeb(); } if (k === 'why') stagger(body, '.pane[data-pane=why] .find');
 }
+
+/* ---------- the chain: what each result today sets up for each team's next match (shown only, never scored) ---------- */
+let CHAIN = { key: '', data: null, busy: false };
+const H2H = /\bvs\b|all-time|h2h|head/i;
+function bumpRec(r, res, c) { // res: W, D or L for this record's team
+  const x = { ...r }, num = v => v !== '' && v != null && Number.isFinite(+v);
+  if (res === 'W' && num(x.w)) x.w = +x.w + 1; if (res === 'D' && num(x.d)) x.d = +x.d + 1; if (res === 'L' && num(x.l)) x.l = +x.l + 1;
+  if (num(x.pts)) x.pts = +x.pts + (res === 'W' ? c.ptsWin || 0 : res === 'D' ? c.ptsDraw || 0 : 0);
+  return x;
+}
+const resFor = (o, side) => o === 'draw' ? 'D' : o === side ? 'W' : 'L';
+const findGame = (date, a, b) => allPresets().find(p => p.game?.date === date && [p.game.home?.name, p.game.away?.name].includes(a) && (!b || [p.game.home?.name, p.game.away?.name].includes(b)));
+async function chainCompute() {
+  const g = S.game, c = cfg(), sides = ['home', 'away'].filter(sd => g[sd]?.next?.date && g[sd].next.opp && g[sd].next.date > g.date);
+  const key = JSON.stringify([g.date, g.home, g.away, g.records, g.people.filter(p => p.role === 'coach'), allPresets().length, R?.lean, R?.ranked?.[0]]);
+  if (!sides.length || !R || R.error) { CHAIN = { key, data: null, busy: false }; return; }
+  if (CHAIN.key === key && (CHAIN.data || CHAIN.busy)) return;
+  CHAIN = { key, data: null, busy: true };
+  const st = { ...engineSettings(), trials: 100 }, tick = () => new Promise(r => setTimeout(r, 0)), out = [];
+  for (const sd of sides) {
+    const me = g[sd], nx = me.next, venue = nx.venue === 'away' ? 'away' : 'home', oppSide = venue === 'home' ? 'away' : 'home';
+    // the next opponent's own match today, if it is loaded: its lean (or strongest result) moves its records forward
+    let oppRecs = [], oppNote = '';
+    const ot = findGame(g.date, nx.opp);
+    if (ot) { const og = ot.game, os = og.home.name === nx.opp ? 'home' : 'away'; await tick(); const OR = GE.analyze(og, { ...engineSettings(), trials: 100 }); const oo = OR.lean || OR.ranked[0];
+      oppRecs = (og.records || []).filter(r => r.side === os && !H2H.test(r.split || '')).map(r => ({ ...bumpRec(r, resFor(oo, os), c), side: oppSide }));
+      oppNote = `${nx.opp} ${oo === 'draw' ? 'draw' : resFor(oo, os) === 'W' ? 'win' : 'lose'} today (${OR.lean ? 'their lean' : 'their strongest result'})`; }
+    // the next match itself: the prepared one if there is one, otherwise built from what is known
+    const pre = findGame(nx.date, me.name, nx.opp);
+    const t = SPORTS[g.sport]?.teams?.find(([n]) => n.toLowerCase() === nx.opp.toLowerCase());
+    const base = pre ? clone(pre.game) : { ...clone(blank(g.sport)), date: nx.date, time: g.time, tz: g.tz, [venue]: { name: me.name, aliases: me.aliases, city: me.city, firstGame: me.firstGame }, [oppSide]: { name: nx.opp, aliases: t?.[1] || '', city: t?.[2] || '' }, records: [], people: [] };
+    const rows = [];
+    for (const o of R.outs) {
+      await tick();
+      const ng = clone(base), res = resFor(o, sd);
+      const mine = (g.records || []).filter(r => r.side === sd && !H2H.test(r.split || '')).map(r => ({ ...bumpRec(r, res, c), side: venue }));
+      ng.records = [...(pre ? (ng.records || []).filter(r => r.side !== venue) : []), ...mine, ...(oppRecs.length ? oppRecs : pre ? (ng.records || []).filter(r => r.side === oppSide) : [])];
+      if (!pre) ng.people = (g.people || []).filter(p => p.role === 'coach' && p.side === sd).map(p => ({ ...p, side: venue }));
+      const NR = GE.analyze(ng, st); if (NR.error || !NR.outs) continue;
+      const top = NR.ranked[0], me2 = NR.outcomes[venue];
+      rows.push({ o, top, lean: NR.lean, topLabel: NR.outcomes[top].label, z: NR.outcomes[top].z, pct: NR.outcomes[top].pct, meWin: me2?.pct ?? 0 });
+    }
+    out.push({ sd, me: me.name, nx, venue, rows, oppNote, pre: !!pre });
+  }
+  // the result today that sets up the clearest next match (sum of each next match's strongest pull)
+  const score = o => out.reduce((a, x) => a + Math.max(0, x.rows.find(r => r.o === o)?.z || 0), 0);
+  const best = R.outs.slice().sort((a, b) => score(b) - score(a))[0], pick = R.lean || R.ranked[0];
+  CHAIN = { key, busy: false, data: { out, best, pick, agree: best === pick } };
+  renderChain();
+}
+function renderChain() {
+  const box = $('chainBox'), note = $('chainNote'), d = CHAIN.data;
+  if (note) { note.hidden = !d; if (d) { note.className = 'chainnote ' + (d.agree ? 'yes' : 'no'); note.innerHTML = d.agree ? `<b>The next match backs today's pick</b> (${esc(R.outcomes[d.pick].label)})` : `<b>The next match points to ${esc(R.outcomes[d.best].label)}</b> instead`; } }
+  if (!box) return;
+  if (CHAIN.busy) { box.innerHTML = '<div class="chain-wait"><span class="spin" aria-hidden="true"></span>Decoding the next matches…</div>'; return; }
+  if (!d) { box.innerHTML = `<div class="empty-state"><h2>No next match yet</h2><a href="#setup" tabindex="-1"><button>Add next matches in Setup, step 3</button></a></div>`; return; }
+  box.innerHTML = `<div class="chain-verdict ${d.agree ? 'yes' : 'no'}"><span class="cv-l">Next match check</span><b>${d.agree ? `Backs today's pick: ${esc(R.outcomes[d.pick].label)}` : `Points to ${esc(R.outcomes[d.best].label)}, not ${esc(R.outcomes[d.pick].label)}`}</b></div>
+    <div class="chain-grid">${d.out.map(x => `<section class="chain-team"><header><span class="ct-from">${esc(x.me)}</span><span class="ct-arrow" aria-hidden="true">→</span><span class="ct-to">${x.venue === 'home' ? 'vs' : 'at'} ${esc(x.nx.opp)}</span><span class="ct-date num">${esc(GE.fmt(GE.pd(x.nx.date)))}</span></header>
+      ${x.oppNote ? `<div class="ct-note">${esc(x.oppNote)}</div>` : ''}
+      ${x.rows.map((r, i) => `<div class="ct-row${r.o === d.best ? ' best' : ''}" style="--i:${i}"><span class="ct-today" style="--c:${OC[r.o]}">${esc(R.outcomes[r.o].label)} today</span><span class="ct-next"><b style="color:${r.top === x.venue ? OC[x.sd] : r.top === 'draw' ? OC.draw : 'var(--ink-2)'}">${r.lean ? esc(r.topLabel) : 'No clear lean'}</b><span class="muted small">${r.lean ? '' : `${esc(r.topLabel)} strongest · `}beats ${pc(r.pct)}</span></span><span class="ct-bar"><span class="meter"><span data-w="${(r.pct * 100).toFixed(1)}"></span></span></span></div>`).join('')}</section>`).join('')}</div>`;
+  animateIn(box);
+}
 function renderPrediction() {
   const body = $('predBody'), c = cfg();
   if (!ready()) { body.innerHTML = emptyMatch('No match loaded', 'Load a match file I prepared, or pick two teams in Setup. The decode appears here.'); return; }
@@ -1930,7 +2018,8 @@ function renderPrediction() {
   const bars = hasRec ? `<div class="rbars" role="group" aria-label="Result shares">${R.outs.map(o => { const x = R.outcomes[o]; return `<button class="rbar${R.lean === o ? ' pick' : ''}" style="--c:${OC[o]}" data-why="${o}" aria-pressed="${whyTab === o}"><span class="nm">${esc(x.label)}</span><span class="pct" data-count="${x.proj.toFixed(4)}" data-ck="oc-${o}">${pc(x.proj)}</span><span class="meter"><span data-w="${(x.proj * 100).toFixed(1)}" data-wk="oc-${o}"></span></span></button>`; }).join('')}</div>
     <dl class="sumrow">${R.scorePick ? `<div><dt>Score</dt><dd class="num">${esc(R.scorePick.label)}</dd></div>` : ''}${c.stat ? `<div><dt>Scorer</dt><dd>${sp ? `<a href="#players">${esc(sp.name)}</a>` : '<span class="muted">none clear</span>'}</dd></div>` : ''}</dl>` : '';
   const lead = R.lean ? R.outcomes[R.lean] : null;
-  const tabs = [['why', 'Why'], ['map', 'Connection map'], ['scores', 'Score map'], ['more', 'More']].filter(([k]) => hasRec || k === 'more');
+  const hasNext = ['home', 'away'].some(sd => g[sd]?.next?.date && g[sd].next.opp);
+  const tabs = [['why', 'Why'], ['map', 'Connection map'], ['scores', 'Score map'], ['chain', 'Next match'], ['more', 'More']].filter(([k]) => (hasRec || k === 'more') && (k !== 'chain' || hasNext));
   if (!tabs.some(([k]) => k === dTab)) dTab = tabs[0][0];
   const pane = (k, inner) => `<div class="pane" data-pane="${k}" role="tabpanel"${dTab === k ? '' : ' hidden'}>${inner}</div>`;
   body.innerHTML = `<section class="hero">
@@ -1939,15 +2028,16 @@ function renderPrediction() {
       ${hasRec ? `<div class="tiles"><div class="tile lead" style="--c:${lead ? OC[R.lean] : 'var(--ink)'}"><span class="tl">Lean</span><b class="tv">${lead ? esc(lead.label) : 'No clear lean'}</b></div>
         <div class="tile"><span class="tl">Score</span><b class="tv num">${R.scorePick ? esc(R.scorePick.label) : '–'}</b></div>
         ${c.stat ? `<div class="tile"><span class="tl">Scorer</span><b class="tv">${sp ? `<a href="#players">${esc(sp.name)}</a>` : '–'}</b></div>` : ''}</div>` : ''}</div>
-    <div class="hero-side">${hasRec ? `${orbit()}${bars.replace(/<dl class="sumrow">[\s\S]*<\/dl>/, '')}<div class="acts"><button class="pri" id="saveBtn">Save pick</button><button id="copyBtn">Copy write-up</button></div><p class="honest">For fun. Strength is not a win chance.</p>` : readout}</div></section>
+    <div class="hero-side">${hasRec ? `${orbit()}${bars.replace(/<dl class="sumrow">[\s\S]*<\/dl>/, '')}<div class="acts"><button class="pri" id="saveBtn">Save pick</button><button id="copyBtn">Copy write-up</button></div>${hasNext ? '<p id="chainNote" class="chainnote" hidden></p>' : ''}<p class="honest">For fun. Strength is not a win chance.</p>` : readout}</div></section>
     <section class="dash"><div class="dtabs" role="tablist" aria-label="Decode">${tabs.map(([k, l]) => `<button role="tab" data-dtab="${k}" aria-selected="${dTab === k}">${l}</button>`).join('')}<span class="mark" aria-hidden="true"></span></div>
     ${hasRec ? pane('why', why.length ? why.slice(0, 8).map(fRow).join('') + (why.length > 8 ? more('More decodes', why.length - 8, why.slice(8).map(fRow).join('')) : '') : '<p class="muted">No decodes yet.</p>') : ''}
     ${hasRec ? pane('map', '<div id="whyCard"></div>') : ''}
+    ${hasRec && hasNext ? pane('chain', '<div id="chainBox"></div>') : ''}
     ${hasRec ? pane('scores', R.scoresAll?.length ? scoreMap() : '<p class="muted">No scores decoded.</p>') : ''}
     ${pane('more', `
     ${c.stat && R.scorers.length ? more('Goalscorers', null, R.scorers.slice(0, 5).map(p => { const [w, cl] = sword(p.z); return `<div class="p"><div><b>${esc(p.name)}</b> <span class="muted small">${esc(nm(p.side))}</span></div><span class="sw ${cl}">${w}</span></div>`; }).join('') + '<a href="#players" class="link">All players</a>') : ''}
     ${R.teamLinks?.length ? more('Team names, one link away', R.teamLinks.length, R.teamLinks.map(fRow).join('')) : ''}
-    ${ahead.length ? more('Next match', ahead.length, ahead.map(fRow).join('')) : ''}
+    ${ahead.length ? more('Next-match numbers', ahead.length, ahead.map(fRow).join('')) : ''}
     ${twins.length ? more('Same value in two ciphers', twins.length, twins.slice(0, 8).map(x => `<div class="find"><span class="num">${nb(x.n)}</span><div><div class="o">${esc(x.ph)}</div><div class="t">${[...x.cks].map(k => esc(GE.CIPHERS[k]?.name || k)).join(' and ')}</div></div></div>`).join('')) : ''}
     ${more('Where words and dates meet', null, '<div id="xref"></div>')}
     ${more('Every number in this match', R.base.length, `<div class="scroll" style="max-height:560px;overflow:auto"><table><thead><tr><th class="n">Number</th><th>Source</th><th>Type</th></tr></thead><tbody>${R.base.slice().sort((a, b) => a.n - b.n).map(b => `<tr><td class="n">${nb(b.n)}</td><td>${esc(b.t)}</td><td>${esc(GE.CATS[b.cat])}</td></tr>`).join('')}</tbody></table></div>`)}
@@ -1959,6 +2049,7 @@ function renderPrediction() {
       <li>Random numbers are tried 300 times. "Beats random" says how often the real links score higher.</li>
       <li>Shares compare the results. They are not win chances.</li></ol>`)}`)}</section>`;
   moveMark(false);
+  if (hasRec && hasNext) { renderChain(); setTimeout(chainCompute, 60); }
   renderWhy(); renderXref();
   animateIn(body); stagger(body, '.find');
 }
