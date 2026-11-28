@@ -1943,42 +1943,43 @@ function bumpRec(r, res, c) { // res: W, D or L for this record's team
 }
 const resFor = (o, side) => o === 'draw' ? 'D' : o === side ? 'W' : 'L';
 const findGame = (date, a, b) => allPresets().find(p => p.game?.date === date && [p.game.home?.name, p.game.away?.name].includes(a) && (!b || [p.game.home?.name, p.game.away?.name].includes(b)));
+// one team's chain: each result today -> that team's next match, decoded in full. pre = the next match's game if known; oppToday = the opponent's own game today if known
+function chainSide(g, R0, sd, st, c, pre, oppToday) {
+  const me = g[sd], nx = me.next, venue = nx.venue === 'away' ? 'away' : 'home', oppSide = venue === 'home' ? 'away' : 'home';
+  let oppRecs = [], oppNote = '';
+  if (oppToday) { const os = oppToday.home.name === nx.opp ? 'home' : 'away', OR = GE.analyze(oppToday, st);
+    if (!OR.error && OR.outs) { const oo = OR.lean || OR.ranked[0];
+      oppRecs = (oppToday.records || []).filter(r => r.side === os && !H2H.test(r.split || '')).map(r => ({ ...bumpRec(r, resFor(oo, os), c), side: oppSide }));
+      oppNote = `${nx.opp} ${oo === 'draw' ? 'draw' : resFor(oo, os) === 'W' ? 'win' : 'lose'} today (${OR.lean ? 'their lean' : 'their strongest result'})`; } }
+  const t = SPORTS[g.sport]?.teams?.find(([n]) => n.toLowerCase() === nx.opp.toLowerCase());
+  const base = pre ? clone(pre) : { ...clone(blank(g.sport)), date: nx.date, time: g.time, tz: g.tz, [venue]: { name: me.name, aliases: me.aliases, city: me.city, firstGame: me.firstGame }, [oppSide]: { name: nx.opp, aliases: t?.[1] || '', city: t?.[2] || '' }, records: [], people: [] };
+  const rows = [];
+  for (const o of R0.outs) {
+    const ng = clone(base), mine = (g.records || []).filter(r => r.side === sd && !H2H.test(r.split || '')).map(r => ({ ...bumpRec(r, resFor(o, sd), c), side: venue }));
+    ng.records = [...mine, ...(oppRecs.length ? oppRecs : pre ? (ng.records || []).filter(r => r.side === oppSide) : [])];
+    if (!pre) ng.people = (g.people || []).filter(p => p.role === 'coach' && p.side === sd).map(p => ({ ...p, side: venue }));
+    const NR = GE.analyze(ng, st); if (NR.error || !NR.outs) continue;
+    const top = NR.ranked[0];
+    rows.push({ o, top, lean: NR.lean, topLabel: NR.outcomes[top].label, z: NR.outcomes[top].z, pct: NR.outcomes[top].pct });
+  }
+  return { sd, me: me.name, nx, venue, rows, oppNote, pre: !!pre };
+}
+// the result today that sets up the clearest next matches (sum of each next match's strongest pull)
+function chainVerdict(R0, out) {
+  const score = o => out.reduce((a, x) => a + Math.max(0, x.rows.find(r => r.o === o)?.z || 0), 0);
+  const best = R0.outs.slice().sort((a, b) => score(b) - score(a))[0], pick = R0.lean || R0.ranked[0];
+  return { out, best, pick, agree: best === pick };
+}
 async function chainCompute() {
   const g = S.game, c = cfg(), sides = ['home', 'away'].filter(sd => g[sd]?.next?.date && g[sd].next.opp && g[sd].next.date > g.date);
   const key = JSON.stringify([g.date, g.home, g.away, g.records, g.people.filter(p => p.role === 'coach'), allPresets().length, R?.lean, R?.ranked?.[0]]);
   if (!sides.length || !R || R.error) { CHAIN = { key, data: null, busy: false }; return; }
   if (CHAIN.key === key && (CHAIN.data || CHAIN.busy)) return;
   CHAIN = { key, data: null, busy: true };
-  const st = { ...engineSettings(), trials: 100 }, tick = () => new Promise(r => setTimeout(r, 0)), out = [];
-  for (const sd of sides) {
-    const me = g[sd], nx = me.next, venue = nx.venue === 'away' ? 'away' : 'home', oppSide = venue === 'home' ? 'away' : 'home';
-    // the next opponent's own match today, if it is loaded: its lean (or strongest result) moves its records forward
-    let oppRecs = [], oppNote = '';
-    const ot = findGame(g.date, nx.opp);
-    if (ot) { const og = ot.game, os = og.home.name === nx.opp ? 'home' : 'away'; await tick(); const OR = GE.analyze(og, { ...engineSettings(), trials: 100 }); const oo = OR.lean || OR.ranked[0];
-      oppRecs = (og.records || []).filter(r => r.side === os && !H2H.test(r.split || '')).map(r => ({ ...bumpRec(r, resFor(oo, os), c), side: oppSide }));
-      oppNote = `${nx.opp} ${oo === 'draw' ? 'draw' : resFor(oo, os) === 'W' ? 'win' : 'lose'} today (${OR.lean ? 'their lean' : 'their strongest result'})`; }
-    // the next match itself: the prepared one if there is one, otherwise built from what is known
-    const pre = findGame(nx.date, me.name, nx.opp);
-    const t = SPORTS[g.sport]?.teams?.find(([n]) => n.toLowerCase() === nx.opp.toLowerCase());
-    const base = pre ? clone(pre.game) : { ...clone(blank(g.sport)), date: nx.date, time: g.time, tz: g.tz, [venue]: { name: me.name, aliases: me.aliases, city: me.city, firstGame: me.firstGame }, [oppSide]: { name: nx.opp, aliases: t?.[1] || '', city: t?.[2] || '' }, records: [], people: [] };
-    const rows = [];
-    for (const o of R.outs) {
-      await tick();
-      const ng = clone(base), res = resFor(o, sd);
-      const mine = (g.records || []).filter(r => r.side === sd && !H2H.test(r.split || '')).map(r => ({ ...bumpRec(r, res, c), side: venue }));
-      ng.records = [...(pre ? (ng.records || []).filter(r => r.side !== venue) : []), ...mine, ...(oppRecs.length ? oppRecs : pre ? (ng.records || []).filter(r => r.side === oppSide) : [])];
-      if (!pre) ng.people = (g.people || []).filter(p => p.role === 'coach' && p.side === sd).map(p => ({ ...p, side: venue }));
-      const NR = GE.analyze(ng, st); if (NR.error || !NR.outs) continue;
-      const top = NR.ranked[0], me2 = NR.outcomes[venue];
-      rows.push({ o, top, lean: NR.lean, topLabel: NR.outcomes[top].label, z: NR.outcomes[top].z, pct: NR.outcomes[top].pct, meWin: me2?.pct ?? 0 });
-    }
-    out.push({ sd, me: me.name, nx, venue, rows, oppNote, pre: !!pre });
-  }
-  // the result today that sets up the clearest next match (sum of each next match's strongest pull)
-  const score = o => out.reduce((a, x) => a + Math.max(0, x.rows.find(r => r.o === o)?.z || 0), 0);
-  const best = R.outs.slice().sort((a, b) => score(b) - score(a))[0], pick = R.lean || R.ranked[0];
-  CHAIN = { key, busy: false, data: { out, best, pick, agree: best === pick } };
+  const st = { ...engineSettings(), trials: 100 }, out = [];
+  for (const sd of sides) { await new Promise(r => setTimeout(r, 0)); const nx = g[sd].next; out.push(chainSide(g, R, sd, st, c, findGame(nx.date, g[sd].name, nx.opp)?.game || null, findGame(g.date, nx.opp)?.game || null)); }
+  if (CHAIN.key !== key) return;
+  CHAIN = { key, busy: false, data: chainVerdict(R, out) };
   renderChain();
 }
 function renderChain() {
@@ -2341,7 +2342,7 @@ function savePick() {
   if (!R || R.error || !ready()) return toast('Pick both teams first');
   const o = R.outcomes, f = k => Object.fromEntries(R.outs.map(x => [x, k(o[x])]));
   S.picks.unshift({ v: 2, id: Date.now().toString(36), sport: S.game.sport, date: S.game.date, home: nm('home'), away: nm('away'), outs: R.outs, labels: f(x => x.label), scores: f(x => +x.score.toFixed(2)), edges: f(x => +x.edge.toFixed(2)),
-    raw: f(x => x.raw), z: f(x => +x.z.toFixed(3)), proj: f(x => +x.proj.toFixed(3)), lean: R.lean, scorer: R.scorerPick?.name || null, scorePick: R.scorePick?.label || null, finalScore: '', result: null, scored: null });
+    raw: f(x => x.raw), z: f(x => +x.z.toFixed(3)), proj: f(x => +x.proj.toFixed(3)), lean: R.lean, scorer: R.scorerPick?.name || null, scorePick: R.scorePick?.label || null, chain: CHAIN.data && !CHAIN.busy ? CHAIN.data.best : null, finalScore: '', result: null, scored: null });
   persist(true); renderTracker(); toast('Saved. Mark the result in Tracker after the match');
 }
 function writeup() {
@@ -2373,6 +2374,7 @@ function renderTracker() {
   const sp = S.picks.filter(p => p.scorer && p.scored != null), sh = sp.filter(p => p.scored).length;
   $('kpis').innerHTML = [[leaned.length ? `${hits} of ${leaned.length}` : '–', leaned.length ? `Picks correct (guessing would get about ${chanceHits.toFixed(1)})` : 'Picks correct'],
     [sp.length ? `${sh} of ${sp.length}` : '–', 'Scorer picks that scored'], (() => { const ss = S.picks.filter(p => p.scorePick && /^\d+\s*-\s*\d+$/.test(p.finalScore || '')); const hit = ss.filter(p => p.finalScore.replace(/\s/g, '') === p.scorePick).length; return [ss.length ? `${hit} of ${ss.length}` : '–', 'Score picks exactly right']; })(), [S.picks.length - done.length, 'Waiting for a result'],
+    (() => { const cp = S.picks.filter(p => p.chain && p.result); return [cp.length ? `${cp.filter(p => p.chain === p.result).length} of ${cp.length}` : '–', 'Next-match check right']; })(),
     [CAL.cal ? 'Tuned' : `${CAL.n} of 15`, CAL.cal ? (CAL.gain > 0.5 ? 'Percentages are tuned to your results' : 'So far connections have barely predicted results, so percentages stay close to even') : 'Results needed before percentages are tuned']]
     .map(([v, l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
   const ks = Object.keys(st).sort((a, b) => st[b].n - st[a].n);
@@ -2584,7 +2586,7 @@ let RUN = null;
 function seasonRun(s) {
   if (RUN || !s?.matches?.length) return;
   const trials = Math.max(50, Math.min(300, +RS.trials || 300)), tuned = !!RS.tuned;
-  RUN = { s, i: 0, rows: [], idx: [], L: { a: [], m: new Map() }, trials, tuned, t0: performance.now(), cancel: false };
+  RUN = { s, i: 0, rows: [], idx: [], L: { a: [], m: new Map() }, trials, tuned, chain: !!RS.chain, t0: performance.now(), cancel: false };
   const first = new Map(); let open = '';
   for (const m of s.matches) { const dt = m.game.date; if (!open || dt < open) open = dt; for (const sd of ['home', 'away']) { const n = m.game[sd].name; if (!first.has(n) || dt < first.get(n)) first.set(n, dt); } }
   const games = new Map(); for (const m of s.matches) for (const [sd, os] of [['home', 'away'], ['away', 'home']]) { const n = m.game[sd].name; if (!games.has(n)) games.set(n, []); games.get(n).push({ date: m.game.date, opp: m.game[os].name, venue: sd }); }
@@ -2598,7 +2600,11 @@ function seasonRun(s) {
     const end = performance.now() + 50;
     while (RUN.i < s.matches.length && performance.now() < end) {
       const m = s.matches[RUN.i++];
-      try { const g = withFirst(m.game), R = GE.analyze(g, btSettings(g, trials, tuned, open ? [open] : [])); RUN.rows.push(btRow(m, R)); RUN.idx.push(idxMatch(R, g, RUN.L)); }
+      try { const g = withFirst(m.game), st0 = btSettings(g, trials, tuned, open ? [open] : []), R = GE.analyze(g, st0), row = btRow(m, R);
+        if (RUN.chain) { const cst = { ...st0, trials: 60 }, c = cfgFor(g), find = (dt, a, b) => s.matches.find(x => x.game.date === dt && [x.game.home.name, x.game.away.name].includes(a) && (!b || [x.game.home.name, x.game.away.name].includes(b)))?.game || null;
+          const out = ['home', 'away'].filter(sd => g[sd].next?.date).map(sd => chainSide(g, R, sd, cst, c, find(g[sd].next.date, g[sd].name, g[sd].next.opp), find(g.date, g[sd].next.opp)));
+          if (out.length) row.chain = chainVerdict(R, out).best; }
+        RUN.rows.push(row); RUN.idx.push(idxMatch(R, g, RUN.L)); }
       catch (e) { RUN.rows.push({ err: true, title: m.title }); RUN.idx.push(null); }
     }
     runProgress();
@@ -2763,7 +2769,7 @@ function seasonsHTML() {
   return `<div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
       <button class="pri" data-ract="add">Add a season file</button>
       <label>Random comparisons<select id="rsTrials">${[[100, '100 (fastest)'], [150, '150'], [300, '300 (same as live picks)']].map(([v, l]) => `<option value="${v}"${RS.trials == v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label class="small" style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="rsTuned"${RS.tuned ? ' checked' : ''}${used ? '' : ' disabled'}> Run with my tuned weights${used ? '' : ' (none applied yet)'}</label></div>
+      <label class="small" style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="rsTuned"${RS.tuned ? ' checked' : ''}${used ? '' : ' disabled'}> Run with my tuned weights${used ? '' : ' (none applied yet)'}</label><label class="small" style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="rsChain"${RS.chain ? ' checked' : ''}> Also run the next-match check (slower)</label></div>
     ${used ? `<p class="small" style="margin-top:8px">Live picks use weights tuned on <b>${esc(S.set.bt.name)}</b>. <button class="link" data-ract="untune">Stop using them</button></p>` : ''}
     ${!idbOK ? '<p class="small muted">This browser is not saving seasons, so they stay only until you close the page.</p>' : ''}
     ${sum.length > 1 ? `<p style="margin-top:10px"><b>All decoded seasons together:</b> picks right ${tot.k} of ${tot.n} (${tot.n ? pctS(tot.k / tot.n) : '–'}). Guessing gets about ${tot.mu.toFixed(0)} (${tot.n ? pctS(tot.mu / tot.n) : '–'}).</p>` : ''}</div>
@@ -2774,7 +2780,8 @@ function seasonCard(s) {
   const status = running ? `<div class="prog" style="margin-top:10px"><i id="rsBar"></i></div><p class="small muted num" id="rsTxt" style="margin-top:8px">Starting…</p><div class="skel" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div style="margin-top:12px"><button data-ract="stop">Stop</button></div>`
     : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="${s.idx ? '' : 'pri'}" data-ract="run" data-sid="${esc(s.id)}"${RUN ? ' disabled' : ''}>${s.idx ? 'Run again' : 'Run'}</button>${r ? `<button data-ract="rep" data-sid="${esc(s.id)}">${RS.open === s.id ? 'Hide report' : 'Show report'}</button>` : ''}<button class="link" data-ract="del" data-sid="${esc(s.id)}">Remove</button></div>`;
   const line = r ? `Picks right ${r.lean.k} of ${r.lean.n} (${r.lean.n ? pctS(r.lean.k / r.lean.n) : '–'}), guessing ${r.lean.n ? pctS(r.lean.mu / r.lean.n) : '–'}. Decoded ${esc(s.at)}${s.tuned ? ' with tuned weights' : ''}.` : 'Not decoded yet. Press Run to decode every match.';
-  return `<div class="card"><h2>${esc(s.name)}</h2><p class="small muted" style="margin-top:4px">${s.matches?.length || 0} matches. ${line}</p>${status}${RS.open === s.id && r && !running ? btReportHTML(s, r) : ''}</div>`;
+  const ch = (s.rows || []).filter(x => x.chain && x.res), chLine = ch.length ? ` Next-match check right ${ch.filter(x => x.chain === x.res).length} of ${ch.length} (${pctS(ch.filter(x => x.chain === x.res).length / ch.length)}), guessing ${pctS(ch.reduce((a, x) => a + 1 / x.outs.length, 0) / ch.length)}.` : '';
+  return `<div class="card"><h2>${esc(s.name)}</h2><p class="small muted" style="margin-top:4px">${s.matches?.length || 0} matches. ${line}${chLine}</p>${status}${RS.open === s.id && r && !running ? btReportHTML(s, r) : ''}</div>`;
 }
 const yes = p => p < 0.05;
 function verdictLine(s, what) {
@@ -2952,6 +2959,7 @@ document.addEventListener('change', e => {
   const t = e.target; if (!t.closest?.('#resBody')) return;
   if (t.id === 'rsTrials') RS.trials = +t.value;
   else if (t.id === 'rsTuned') RS.tuned = t.checked;
+  else if (t.id === 'rsChain') RS.chain = t.checked;
   else if (t.dataset.qf) { RS.qf[t.dataset.qf] = t.value; if (RS.q) { doSearch(); $('rsOut').innerHTML = resultsHTML(RS.searchRes, false); } }
   else if (t.dataset.rf && !(t.tagName === 'INPUT' && t.type !== 'checkbox')) { RS.rule[t.dataset.rf] = t.type === 'checkbox' ? t.checked : t.value; if (t.dataset.rf === 'target') { RS.rule.grp = ''; RS.ruleRes = null; } renderResearch(); }
 });
