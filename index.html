@@ -21,7 +21,7 @@
   /* interaction */
   --accent:#D7B46A;--accent-2:#E6C888;--accent-ink:#16110A;--accent-soft:rgba(215,180,106,.12);--accent-line:rgba(215,180,106,.38);
   /* data */
-  --home:#5EA9E8;--draw:#A9B2C0;--away:#E9806F;--pos:#73C99B;--warn:#D9A54A;--violet:#A99BEA;
+  --home:#5EA9E8;--draw:#CBD0D8;--away:#E9806F;--pos:#73C99B;--warn:#D9A54A;--violet:#A99BEA;
   --node:#1D2833;--node-ink:#D7B46A;
   /* type */
   --font-ui:"Instrument Sans",ui-sans-serif,system-ui,sans-serif;
@@ -43,7 +43,7 @@
   --bg-0:#F2F4F7;--bg-1:#FFFFFF;--bg-2:#EEF1F5;--bg-3:#FFFFFF;--line:#D9E0E8;--line-2:#C3CCD7;
   --ink:#0D151E;--ink-2:#4A5767;--ink-3:#5F6A79;
   --accent:#845F14;--accent-2:#6E4F10;--accent-ink:#FFFFFF;--accent-soft:rgba(132,95,20,.09);--accent-line:rgba(132,95,20,.35);
-  --home:#1D6BB0;--draw:#5E6876;--away:#B23E2F;--pos:#1F7A4D;--warn:#8A5A00;--violet:#5B47C4;
+  --home:#1D6BB0;--draw:#8A929E;--away:#B23E2F;--pos:#1F7A4D;--warn:#8A5A00;--violet:#5B47C4;
   --node:#0D151E;--node-ink:#F0D9A4;
 }
 @media (prefers-color-scheme:light){:root:not([data-theme=dark]){
@@ -51,7 +51,7 @@
   --bg-0:#F2F4F7;--bg-1:#FFFFFF;--bg-2:#EEF1F5;--bg-3:#FFFFFF;--line:#D9E0E8;--line-2:#C3CCD7;
   --ink:#0D151E;--ink-2:#4A5767;--ink-3:#5F6A79;
   --accent:#845F14;--accent-2:#6E4F10;--accent-ink:#FFFFFF;--accent-soft:rgba(132,95,20,.09);--accent-line:rgba(132,95,20,.35);
-  --home:#1D6BB0;--draw:#5E6876;--away:#B23E2F;--pos:#1F7A4D;--warn:#8A5A00;--violet:#5B47C4;
+  --home:#1D6BB0;--draw:#8A929E;--away:#B23E2F;--pos:#1F7A4D;--warn:#8A5A00;--violet:#5B47C4;
   --node:#0D151E;--node-ink:#F0D9A4;
 }}
 
@@ -207,6 +207,46 @@ details>summary:focus-visible{box-shadow:var(--focus)}
 .tag.l{color:var(--away);border-color:color-mix(in srgb,var(--away) 45%,transparent)}.tag.l2{color:var(--draw)}
 
 /* result shares */
+.meter [data-w],.ptr [data-w]{display:block;width:100%;transform:scaleX(0);transform-origin:left;transition:transform 250ms var(--ease-out)}
+/* dot plot: each result vs random */
+.dplot{display:grid;gap:6px;margin-top:var(--s2)}
+.dlbl{font-size:var(--t-13);color:var(--ink-2)}
+.dtrack{position:relative;height:22px;border-bottom:1px solid var(--line)}
+.dmid{position:absolute;left:50%;top:2px;bottom:-4px;border-left:1px dashed var(--line-2)}
+.ddot{position:absolute;bottom:-6px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--bg-1);animation:dotIn 250ms var(--ease-out) both;animation-delay:calc(var(--i) * 60ms + 120ms)}
+@keyframes dotIn{from{opacity:0;transform:scale(.6)}}
+.dscale{display:flex;justify-content:space-between;font-size:var(--t-12);color:var(--ink-3);font-family:var(--font-num)}
+.dleg{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:2px;font-size:var(--t-13);color:var(--ink-2)}
+.dleg li{display:flex;align-items:center;gap:var(--s2)}
+.dleg i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.dleg b{margin-left:auto;color:var(--ink);font-weight:500}
+/* score map */
+.smap{display:grid;grid-template-columns:28px repeat(var(--cols),minmax(0,1fr));gap:3px;margin-top:var(--s3);max-width:560px}
+.sax{display:grid;place-items:center;font-size:var(--t-12);color:var(--ink-3);min-height:28px}
+.scell,.sc0{aspect-ratio:1.6;border-radius:6px;display:grid;place-items:center;font-size:var(--t-13)}
+.scell{color:var(--ink);animation:cellIn 200ms var(--ease-out) both;animation-delay:calc(var(--i) * 18ms)}
+@keyframes cellIn{from{opacity:0;transform:scale(.94)}}
+.s0{background:var(--bg-2)}.s1{background:color-mix(in oklab,var(--accent) 22%,var(--bg-1))}.s2{background:color-mix(in oklab,var(--accent) 42%,var(--bg-1))}
+.s3{background:color-mix(in oklab,var(--accent) 64%,var(--bg-1));color:var(--bg-0)}.s4{background:var(--accent);color:var(--bg-0)}
+.scell.pick{box-shadow:inset 0 0 0 2px var(--ink)}
+.slegend{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:var(--s2);margin-top:var(--s3)}
+.ssteps{display:flex;align-items:center;gap:4px}.ssteps i{width:18px;height:10px;border-radius:3px}
+/* players bar chart */
+.pbars{display:grid;gap:2px;margin-top:var(--s3)}
+.plbar{display:grid;grid-template-columns:minmax(96px,180px) 1fr 76px;align-items:center;gap:var(--s3);min-height:36px;padding:0 var(--s2);border:0;border-radius:var(--r1);background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform 160ms var(--ease-out)}
+.plbar:active{transform:scale(.98)}
+@media (hover:hover) and (pointer:fine){.plbar:hover{background:var(--bg-2)}}
+.pnm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--t-14)}
+.ptr{position:relative;height:8px;border-radius:4px;background:var(--bg-2);overflow:hidden}
+.ptr::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed var(--line-2)}
+.ptr span{height:100%;border-radius:4px;background:var(--c)}
+.pv{text-align:right;font-size:var(--t-13);color:var(--ink-2);white-space:nowrap}
+.pv em{font-style:normal;font-family:var(--font-ui);font-size:var(--t-12);color:var(--accent);margin-left:6px}
+.plbar.pick .pnm{font-weight:600}
+@media (max-width:560px){.plbar{grid-template-columns:1fr auto;row-gap:4px;padding:6px var(--s2)}.ptr{grid-column:1/-1;grid-row:2}}
+.mleg{display:flex;gap:var(--s4);flex-wrap:wrap;margin:-4px 0 6px}.mleg span{display:inline-flex;align-items:center;gap:6px}
+svg.hovering .edge:not(.hot){opacity:.1}
+svg.hovering .node{opacity:.5}svg.hovering .node:hover{opacity:1}
 .rbars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:var(--s2);margin-top:var(--s4)}
 .rbar{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px var(--s3);min-height:44px;padding:var(--s2) var(--s3);border:1px solid var(--line);border-radius:var(--r2);background:var(--bg-1);color:var(--ink);text-align:left;font:inherit;transition:transform 160ms var(--ease-out)}
 .rbar:active{transform:scale(.97)}
@@ -446,6 +486,8 @@ body.can-ask .askrow{display:flex}
   .rise,.view.enter,.swap,svg.fresh .node{animation:fadeIn 1ms both!important}
   .edge.draw{animation:none!important;stroke-dashoffset:0}
   .edge.flow{animation:none!important}
+  .ddot,.scell{animation:none!important}
+  .meter [data-w],.ptr [data-w]{transition:none!important}
   .skel i{animation:none}
   button,.oc,.pcard,.seg>*,.nav a::after,.gauge .track i,.pbar span,.oc .meter span,.bar .fl,.prog i{transition-property:opacity,color,background-color,border-color!important}
   button:active,.seg>:active{transform:none}
@@ -1515,7 +1557,8 @@ function animateIn(root) {
     const step = now => { const k = Math.min(1, (now - t0) / dur); el.textContent = Math.round(to * ease(k) * 100) + '%'; if (k < 1) requestAnimationFrame(step); };
     el.textContent = '0%'; requestAnimationFrame(step);
   });
-  root.querySelectorAll('[data-w]').forEach(el => { el.style.width = el.dataset.w + '%'; });
+  root.querySelectorAll('[data-w]').forEach(el => { if (!el.closest('.meter,.ptr')) { el.style.width = el.dataset.w + '%'; return; } // proportional strips keep widths; chart bars grow
+    const t = `scaleX(${Math.max(0, Math.min(100, +el.dataset.w)) / 100})`; if (motionOff()) el.style.transform = t; else requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transform = t; })); });
 }
 function stagger(root, sel) { if (!root || motionOff()) return; root.querySelectorAll(sel).forEach((el, i) => { el.classList.remove('rise'); if (i >= 8) return; el.style.setProperty('--i', i < 3 ? i : 2 + (i - 2) * 0.8); void el.offsetWidth; el.classList.add('rise'); }); }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -1717,7 +1760,11 @@ function renderPrediction() {
   const readout = !hasRec
     ? `<div class="lbl">Strongest connection</div><h2>Add records first</h2><p class="small muted">The decode needs records (wins, draws, losses) to turn each result into numbers. Add them in Setup, step 3.</p><div class="acts"><a href="#setup" tabindex="-1"><button class="pri">Open Setup</button></a></div>`
     : `<div class="lbl">Strongest connection</div><h2>${R.lean ? `<em>${esc(top.label)}</em>` : 'No clear lean'}</h2>
-       <div class="gauge" role="img" aria-label="${esc(tw)} connections, beating ${pc(top.pct)} of random number sets"><div class="track"><i style="transform:scaleX(${Math.max(0.02, top.pct).toFixed(3)})"></i></div><div class="meta"><span>${esc(tw)}</span><span>beats <b>${pc(top.pct)}</b> of random sets</span></div></div>
+       <div class="dplot" role="img" aria-label="How each result beats random number sets: ${R.outs.map(o => `${esc(R.outcomes[o].label)} ${pc(R.outcomes[o].pct)}`).join(', ')}">
+         <div class="dlbl">How each result beats random <span class="muted">(50% = chance)</span></div>
+         <div class="dtrack"><span class="dmid"></span>${R.outs.map((o, i) => `<span class="ddot" style="left:${(R.outcomes[o].pct * 100).toFixed(1)}%;--c:${OC[o]};--i:${i}" title="${esc(R.outcomes[o].label)}: beats ${pc(R.outcomes[o].pct)}"></span>`).join('')}</div>
+         <div class="dscale"><span>0%</span><span>50%</span><span>100%</span></div>
+         <ul class="dleg">${R.outs.map(o => `<li><i style="--c:${OC[o]}"></i>${esc(R.outcomes[o].label)} <b class="num">${pc(R.outcomes[o].pct)}</b></li>`).join('')}</ul></div>
        ${honest}
        <div class="acts"><button class="pri" id="saveBtn">Save pick</button><button id="copyBtn">Copy write-up</button></div>`;
   const fRow = f => `<div class="find"><span class="num">${nb(f.n)}</span><div><div class="o" style="color:${OC[f.o]}">${f.chain ? '<span class="tag ch">chain</span>' : ''}${f.link ? '<span class="tag jt">link</span>' : ''}${f.jersey ? '<span class="tag jt">jersey</span>' : ''}${f.own ? '<span class="tag jt">own team</span>' : ''}${esc(R.outcomes[f.o].label)}</div><div class="t">${esc(f.text)}</div></div></div>`;
@@ -1730,6 +1777,7 @@ function renderPrediction() {
       <div class="readout" style="--c:${OC[R.ranked[0]]}">${readout}</div></div>
     ${hasRec && why.length ? `<div class="card"><h2 class="sec-title">Why</h2>${why.slice(0, 5).map(fRow).join('')}
       ${why.length > 5 ? more('More decodes', why.length - 5, why.slice(5).map(fRow).join('')) : ''}</div>` : ''}
+    ${hasRec && R.scoresAll?.length ? scoreMap() : ''}
     ${hasRec ? `<div class="card" id="whyCard"></div>` : ''}
     <div class="card"><h2 class="sec-title">More detail</h2>
     ${hasRec && R.scores.length ? more('Scores', null, R.scores.slice(0, 6).map(x => { const [w, cl] = sword(x.z); return `<div class="p"><div><b class="sc num">${esc(x.label)}</b> <span class="muted small">${esc(R.outcomes[x.o].label)}</span>${R.scorePick === x ? '<span class="badge">Pick</span>' : ''}</div><span class="sw ${cl}">${w}</span></div>`; }).join('')) : ''}
@@ -1749,12 +1797,24 @@ function renderPrediction() {
   renderWhy(); renderXref();
   animateIn(body); stagger(body, '.find');
 }
+// every decoded score as a heat grid: rows = home goals, columns = away goals, shade = how strongly it beats random
+function scoreMap() {
+  const all = R.scoresAll, hs = [...new Set(all.map(x => x.h))].sort((a, b) => a - b), as = [...new Set(all.map(x => x.a))].sort((a, b) => a - b), at = (h, a) => all.find(x => x.h === h && x.a === a);
+  const step = p => Math.max(0, Math.min(4, Math.floor((p - 0.5) / 0.1)));
+  let k = 0;
+  const cell = (h, a) => { const x = at(h, a); if (!x) return '<div class="sc0" aria-hidden="true"></div>'; const s = step(x.pct), lab = `${h}-${a}: ${R.outcomes[x.o].label}, beats ${pc(x.pct)} of random sets`;
+    return `<div class="scell s${s}${R.scorePick === x ? ' pick' : ''}" style="--i:${Math.min(k++, 30)}" title="${esc(lab)}" role="img" aria-label="${esc(lab)}"><span class="num">${h}-${a}</span></div>`; };
+  return `<div class="card"><div class="hd"><div><h2 class="sec-title">Score map</h2><div class="sub">Each square is a final score. Darker = its numbers link more strongly. Outlined = the score pick.</div></div></div>
+    <div class="smap" style="--cols:${as.length}"><div class="sax"></div>${as.map(a => `<div class="sax num">${a}</div>`).join('')}
+    ${hs.map(h => `<div class="sax num">${h}</div>${as.map(a => cell(h, a)).join('')}`).join('')}</div>
+    <div class="slegend"><span class="muted small">${esc(nm('home'))} goals down, ${esc(nm('away'))} goals across</span><span class="ssteps"><span class="muted small">weaker</span>${[0, 1, 2, 3, 4].map(s => `<i class="s${s}"></i>`).join('')}<span class="muted small">stronger</span></span></div></div>`;
+}
 function renderWhy() {
   const card = $('whyCard'); if (!card) return; const c = cfg();
   const tabs = R.outs.map(o => `<button role="tab" data-why="${o}" aria-selected="${whyTab === o}">${esc(R.outcomes[o].label)}</button>`).join('');
-  let h = `<h2 class="sec-title">Connection map</h2><div class="pills" role="tablist" aria-label="Result to show">${tabs}</div>`;
+  let h = `<div class="hd"><div><h2 class="sec-title">Connection map</h2></div><div class="pills" role="tablist" aria-label="Result to show" style="margin:0">${tabs}</div></div>`;
   const o = R.outcomes[whyTab];
-  h += o.matches.length ? `<p class="muted small">Words and dates (left) meet this result's numbers (right). <span class="dot" style="background:var(--home)"></span>${esc(nm('home'))} <span class="dot" style="background:var(--away);margin-left:10px"></span>${esc(nm('away'))} <span class="dot" style="background:var(--draw);margin-left:10px"></span>Neutral. Tap any item to zoom in.</p>${mapHTML(o.label)}
+  h += o.matches.length ? `<p class="muted small">Words and dates (left) meet this result's numbers (right). <span class="dot" style="background:var(--home)"></span>${esc(nm('home'))} <span class="dot" style="background:var(--away);margin-left:10px"></span>${esc(nm('away'))} <span class="dot" style="background:var(--draw);margin-left:10px"></span>Neutral. Tap any item to zoom in.</p><div class="mleg small muted"><span><svg width="26" height="6" aria-hidden="true"><line x1="0" y1="3" x2="26" y2="3" stroke="currentColor" stroke-width="2.4"/></svg>exact</span><span><svg width="26" height="6" aria-hidden="true"><line x1="0" y1="3" x2="26" y2="3" stroke="currentColor" stroke-width="1.4" stroke-dasharray="6 4"/></svg>one link</span><span><svg width="26" height="6" aria-hidden="true"><line x1="0" y1="3" x2="26" y2="3" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 4"/></svg>two links</span></div>${mapHTML(o.label)}${o.matches.length > 8 ? `<button class="link" data-more="1">${webMore ? 'Show fewer links' : `Show more links (${Math.min(o.matches.length, 16)} numbers)`}</button>` : ''}
     <details class="more"><summary>All connections <span class="num muted">${o.matches.length}</span></summary><div class="more-in">${o.matches.map(connItem).join('')}</div></details>` : '<p class="muted">Nothing connects to this result yet.</p>';
   const miss = o.entries.filter(e => !o.matches.some(m => m.e === e));
   if (miss.length) h += `<details><summary>${miss.length} numbers with no connection</summary><ul class="small">${miss.map(e => `<li>${esc(e.t)}</li>`).join('')}</ul></details>`;
@@ -1768,6 +1828,7 @@ function renderXref() {
       <div class="muted small">${feeds.length ? `Supports ${feeds.map(f => `<b>${esc(f)}</b>`).join(' and ')}` : 'Not one of the record numbers'}</div></div></div>`; }).join('') || '<p class="muted">None yet.</p>';
 }
 $('predBody').addEventListener('click', e => {
+  if (e.target.closest('[data-more]')) { webMore = !webMore; webFocus = null; renderWhy(); return; }
   const w = e.target.closest('[data-why]');
   if (w) { whyTab = w.dataset.why; document.querySelectorAll('.oc,.rbar').forEach(b => b.setAttribute('aria-pressed', b.dataset.why === whyTab)); renderWhy(); if (w.classList.contains('oc') || w.classList.contains('rbar') || w.classList.contains('link')) $('whyCard')?.scrollIntoView?.({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); return; }
   if (e.target.id === 'saveBtn') savePick();
@@ -1795,9 +1856,9 @@ function animVB(svg, to, ms = 400) {
 function drawWeb() {
   const fig = mapRoot()?.querySelector('.fig'); if (!fig || !webData) return;
   const svg = fig.querySelector('svg'), Wd = fig.clientWidth; if (!Wd) return;
-  const ms = webData.matches.slice(0, 8), srcMap = new Map();
+  const ms = webData.matches.slice(0, webMore ? 16 : 8), srcMap = new Map();
   ms.forEach((m, i) => { const seen = new Set(); for (const h of m.sc.hits) { if (seen.has(h.key)) continue; seen.add(h.key); if (!srcMap.has(h.key)) srcMap.set(h.key, { key: h.key, owner: h.owner, edges: [], w: 0, hit: h }); const so = srcMap.get(h.key); so.edges.push({ i, hop: h.hop, hit: h }); so.w += h.wt; } });
-  const srcs = [...srcMap.values()].sort((a, b) => b.edges.length - a.edges.length || b.w - a.w).slice(0, 14);
+  const srcs = [...srcMap.values()].sort((a, b) => b.edges.length - a.edges.length || b.w - a.w).slice(0, webMore ? 28 : 14);
   const narrow = Wd < 560, rowH = 30, rows = Math.max(srcs.length, ms.length), H = rows * rowH + 24;
   const xs = narrow ? Wd * 0.62 : Wd * 0.34, xn = narrow ? Wd * 0.82 : Wd * 0.47, xr = xn + 26;
   const yS = i => 12 + (i + 0.5) * (rows * rowH / Math.max(srcs.length, 1)), yN = i => 12 + (i + 0.5) * (rows * rowH / ms.length);
@@ -1878,6 +1939,7 @@ function focusSrc(si) {
     <h3 style="margin-top:14px">Reaches ${nums.length} number${nums.length > 1 ? 's' : ''} for ${esc(webData.ctx === 'player' ? webData.label : webData.label)}</h3>${nums.length > 1 ? '<p class="muted small">One source tying several numbers together adds a web bonus.</p>' : ''}
     ${nums.map(n => { const m = webGeo.ms[n]; return `<button class="reach" data-focus="num:${n}"><span class="rn">${m.e.n}</span><span>${esc(m.e.t)}</span></button>`; }).join('')}`;
 }
+let webMore = false;
 function setFocus(f) { webFocus = f; applyFocus(true); }
 document.addEventListener('click', e => {
   const wrap = e.target.closest('.webwrap'); if (!wrap) return;
@@ -1891,7 +1953,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('mouseover', e => {
   const svg = e.target.closest?.('.webwrap svg'); if (!svg || webFocus) return;
   svg.querySelectorAll('.hot').forEach(x => x.classList.remove('hot'));
-  const g = e.target.closest('[data-focus]'); if (!g) return;
+  const g = e.target.closest('[data-focus]'); svg.classList.toggle('hovering', !!g); if (!g) return;
   const [t, i] = g.dataset.focus.split(':');
   svg.querySelectorAll(`.edge[data-${t === 'num' ? 'n' : 's'}="${i}"]`).forEach(p => p.classList.add('hot'));
 });
@@ -1910,6 +1972,9 @@ function renderPlayers() {
   const sp = R.scorerPick;
   body.innerHTML = `<div class="verdict slim"><div class="hdr"><div class="lbl">Goalscorers</div><h1 style="font-size:clamp(24px,3vw,32px)">${sp ? `${esc(sp.name)} <span class="vs">to score</span>` : 'No clear scorer pick'}</h1>
       <p class="small muted" style="margin:0">Each player is decoded only with his own name, birthday, goal dates, game counts and jersey, plus the match day and the famous-people list. This is separate from the match result.</p></div></div>
+    <div class="card"><div class="hd"><div><h2 class="sec-title">Who connects most</h2><div class="sub">How each player's numbers beat random sets. Tap a bar to open him.</div></div></div>
+      <div class="pbars" role="list">${ps.slice().sort((a, b) => b.pct - a.pct).map((p, i) => `<button class="plbar${R.scorerPick === p ? ' pick' : ''}" role="listitem" data-player="${esc(p.name)}" style="--c:${OC[p.side] || 'var(--draw)'};--i:${Math.min(i, 12)}" aria-label="${esc(p.name)}, ${esc(nm(p.side))}: beats ${pc(p.pct)} of random sets${R.scorerPick === p ? ', scorer pick' : ''}"><span class="pnm">${esc(p.name)}</span><span class="ptr"><span data-w="${(p.pct * 100).toFixed(1)}"></span></span><span class="num pv">${pc(p.pct)}${R.scorerPick === p ? '<em>Pick</em>' : ''}</span></button>`).join('')}</div>
+      <div class="slegend"><span class="small muted"><i class="dot" style="background:var(--home)"></i>${esc(nm('home'))} <i class="dot" style="background:var(--away);margin-left:10px"></i>${esc(nm('away'))}</span><span class="small muted">50% = chance</span></div></div>
     <div class="card" id="afterBox"></div>
     <div class="pgrid"><div class="plist" role="list">${ps.map(p => { const [w, cl] = sword(p.z); return `<button class="pcard${p.name === selPlayer ? ' on' : ''}" data-player="${esc(p.name)}" style="--c:${OC[p.side] || 'var(--draw)'}">
       <span class="pn">${esc(p.name)}</span><span class="muted small">${esc(nm(p.side))}</span>
@@ -1917,7 +1982,7 @@ function renderPlayers() {
       <span class="pchips">${p.entries.map(e => `<span class="pchip${p.matches.some(m => m.e === e) ? ' hit' : ''}">${e.n}<small>${esc(e.kind || '')}</small></span>`).join('')}</span>
       <span class="pbadges">${R.scorerPick === p ? '<span class="badge">Pick</span>' : ''}${p.jersey ? `<span class="badge jb">#${p.jersey.jersey} fits the date</span>` : ''}${p.dayName?.length ? `<span class="badge jb">Name fits the day</span>` : ''}${p.spanDay?.length ? `<span class="badge jb">Span fits the day</span>` : ''}${p.story?.length ? `<span class="badge jb">Name story</span>` : ''}${p.twins?.length ? `<span class="badge jb">Birthday twin</span>` : ''}</span></button>`; }).join('')}</div>
     <div class="card" id="pDetail" style="margin:0"></div></div>`;
-  renderAfter(); renderPlayerDetail(); stagger(body, '.pcard');
+  renderAfter(); renderPlayerDetail(); animateIn(body); stagger(body, '.pcard');
 }
 /* ---------- after the match: what fitted the real score and scorers ---------- */
 function renderAfter() {
@@ -2060,7 +2125,7 @@ function renderTracker() {
   $('hist').innerHTML = S.picks.map(p => `<tr><td style="white-space:nowrap">${esc(p.date)}</td><td>${esc(p.home)} vs ${esc(p.away)}</td><td>${p.lean ? esc(p.labels[p.lean]) + (p.proj ? ` <span class="muted small">${pc(p.proj[p.lean])}</span>` : '') : '<span class="muted">No pick</span>'}</td><td>${esc(p.scorer || '–')}</td><td style="white-space:nowrap">${esc(p.scorePick || '–')}${p.scorePick ? `<input data-final="${esc(p.id)}" value="${esc(p.finalScore || '')}" placeholder="Final" aria-label="Final score" style="width:72px;min-height:36px;margin-left:6px;padding:4px 6px">` : ''}</td>
     <td class="res">${p.outs.map(o => `<button data-pick="${esc(p.id)}" data-r="${o}" class="${p.result === o ? 'on' : ''}" title="${esc(p.labels[o])}">${short3[o]}</button>`).join('')}</td>
     <td class="res">${p.scorer ? `<button data-pick="${esc(p.id)}" data-r="yes" class="${p.scored === true ? 'on' : ''}">Yes</button><button data-pick="${esc(p.id)}" data-r="no" class="${p.scored === false ? 'on' : ''}">No</button>` : ''}</td>
-    <td><button class="link" data-pick="${esc(p.id)}" data-r="del" aria-label="Delete pick">Delete</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">No picks yet. Save one from the Prediction page.</td></tr>';
+    <td><button class="link" data-pick="${esc(p.id)}" data-r="del" aria-label="Delete pick">Delete</button></td></tr>`).join('') || '<tr><td colspan="8" class="empty">No picks yet. Save one from the Decode page.</td></tr>';
 }
 
 /* ---------- number properties (drawer + lookup) ---------- */
