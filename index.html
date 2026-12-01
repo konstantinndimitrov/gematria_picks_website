@@ -1229,6 +1229,21 @@ const GE = (() => {
       for (const x of frontier) for (const l of links(x.n, s)) next.push({ ...x, n: l.n, hop: h, chain: [...x.chain, l.t] });
       sig.push(...next); frontier = next;
     }
+    // prime chains: 127 is the 31st prime, 31 is the 11th prime, 11 is the 5th prime... every step is checked like any other number
+    const pcRaw = [];
+    if (s.primeChain !== false && s.hops >= 1) {
+      const seenPC = new Set();
+      for (const b of base) {
+        if (b.n <= 10 || !isPrime(b.n) || seenPC.has(b.key + '|' + b.n)) continue; seenPC.add(b.key + '|' + b.n);
+        const steps = []; let n = b.n, chain = [];
+        while (isPrime(n) && steps.length < 6) {
+          const k = pIdx[n]; if (k < (s.minNum ?? 8)) break; const t = `${n} is the ${ord(k)} prime`; chain = [...chain, t]; steps.push({ n: k, t });
+          if (steps.length >= 2 && !(s.hops >= 2 && steps.length === 2)) sig.push({ ...b, n: k, hop: 2, chain, pchain: true });
+          n = k;
+        }
+        pcRaw.push({ src: b, steps });
+      }
+    }
     const byNum = new Map();
     for (const x of sig) { if (!byNum.has(x.n)) byNum.set(x.n, []); byNum.get(x.n).push(x); }
 
@@ -1603,7 +1618,20 @@ const GE = (() => {
       }
       xref.sort((a, b) => (b.feeds.length > 0) - (a.feeds.length > 0) || b.w - a.w);
     }
-    return { base, outs, outcomes, ranked, lean, gap, scorers, scorerPick, scores: scores.slice(0, 12), scoresAll: scores, teamLinks, scorePick, findings: findingsTop, jerseys, themes, xref: xref.slice(0, 40), temp: T,
+    const primeChains = [];
+    for (const c of pcRaw) {
+      if (!teamSource(c.src)) continue;
+      let hits = 0, fed = 0;
+      const steps = c.steps.map(st => {
+        if (st.n < s.minNum) return { ...st, srcs: [], feeds: [] };
+        const srcs = [...new Set((baseBy.get(st.n) || []).filter(x => x.key !== c.src.key && teamSource(x)).map(x => x.t))].slice(0, 4);
+        const feeds = outs.flatMap(o => outcomes[o].entries.filter(e => e.n === st.n).map(e => ({ o, label: outcomes[o].label, t: e.t })));
+        hits += srcs.length + feeds.length; fed += feeds.length; return { ...st, srcs, feeds };
+      });
+      if (hits) primeChains.push({ src: c.src, steps, hits, fed });
+    }
+    primeChains.sort((a, b) => (b.fed > 0) - (a.fed > 0) || b.hits - a.hits || b.steps.length - a.steps.length);
+    return { base, outs, outcomes, ranked, lean, gap, scorers, scorerPick, primeChains: primeChains.slice(0, 30), scores: scores.slice(0, 12), scoresAll: scores, teamLinks, scorePick, findings: findingsTop, jerseys, themes, xref: xref.slice(0, 40), temp: T,
       sky: sk, moonSign, ruler, weekday: wd, dateLabel: fmt(gt), doy: dy, left, bln: bln(ms) };
   }
   const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
@@ -1707,7 +1735,7 @@ const SEASON_STARTS = {
   mlb: ['2024-03-20', '2025-03-18'],
   other: []
 };
-const DEF_SET = { teamUsesPlayers: false, teamUsesCoaches: true, useEvents: true, events: EVENTS_DEFAULT.map(e => ({ ...e })), evGroups: {}, chains: true, scoresOn: true, figurate: false, perm: false, ciphers: { ord: true, red: true, rev: true, rred: true }, cats: {}, hops: 1, concat: true, dropZeros: true, digitSum: false, mirror: false, inclusive: false, minNum: 8, margin: 2, scorerMargin: 2, learn: true, useLib: true, affinity: true, leanGap: 10, drawGap: 10, minZ: 1, scorerZ: 1.5, library: LIB_DEFAULT.slice(), nameForms: true, nameDay: true, twins: true, stories: true, myThemes: [], linkWeight: 0.75, clubsOn: true, clubs: JSON.parse(JSON.stringify(CLUBS_DEFAULT)), famous: FAMOUS_DEFAULT.map(f => ({ ...f })), seasonStarts: JSON.parse(JSON.stringify(SEASON_STARTS)), satMin: 300 };
+const DEF_SET = { primeChain: true, teamUsesPlayers: false, teamUsesCoaches: true, useEvents: true, events: EVENTS_DEFAULT.map(e => ({ ...e })), evGroups: {}, chains: true, scoresOn: true, figurate: false, perm: false, ciphers: { ord: true, red: true, rev: true, rred: true }, cats: {}, hops: 1, concat: true, dropZeros: true, digitSum: false, mirror: false, inclusive: false, minNum: 8, margin: 2, scorerMargin: 2, learn: true, useLib: true, affinity: true, leanGap: 10, drawGap: 10, minZ: 1, scorerZ: 1.5, library: LIB_DEFAULT.slice(), nameForms: true, nameDay: true, twins: true, stories: true, myThemes: [], linkWeight: 0.75, clubsOn: true, clubs: JSON.parse(JSON.stringify(CLUBS_DEFAULT)), famous: FAMOUS_DEFAULT.map(f => ({ ...f })), seasonStarts: JSON.parse(JSON.stringify(SEASON_STARTS)), satMin: 300 };
 const DEF_DC = { a: '', b: '', units: { d: true }, incl: false };
 
 let S = { game: blank('epl'), set: clone(DEF_SET), picks: [], dc: clone(DEF_DC) };
@@ -2134,6 +2162,7 @@ function renderPrediction() {
     ${R.teamLinks?.length ? more('Team names, one link away', R.teamLinks.length, R.teamLinks.map(fRow).join('')) : ''}
     ${ahead.length ? more('Next-match numbers', ahead.length, ahead.map(fRow).join('')) : ''}
     ${twins.length ? more('Same value in two ciphers', twins.length, twins.slice(0, 8).map(x => `<div class="find"><span class="num">${nb(x.n)}</span><div><div class="o">${esc(x.ph)}</div><div class="t">${[...x.cks].map(k => esc(GE.CIPHERS[k]?.name || k)).join(' and ')}</div></div></div>`).join('')) : ''}
+    ${R.primeChains?.length ? more('Prime chains', R.primeChains.length, R.primeChains.slice(0, 20).map(c => `<div class="find"><span class="num">${nb(c.src.n)}</span><div><div class="o">${esc(c.src.t)}</div>${c.steps.map(st => `<div class="t">→ ${esc(st.t)}${st.srcs.length || st.feeds.length ? `. ${nb(st.n)} meets: ${[...st.srcs.map(esc), ...st.feeds.map(f => `<b style="color:${OC[f.o]}">${esc(f.t)}</b>`)].join('; ')}` : ''}</div>`).join('')}</div></div>`).join('')) : ''}
     ${more('Where words and dates meet', null, '<div id="xref"></div>')}
     ${more('Every number in this match', R.base.length, `<div class="scroll" style="max-height:560px;overflow:auto"><table><thead><tr><th class="n">Number</th><th>Source</th><th>Type</th></tr></thead><tbody>${R.base.slice().sort((a, b) => a.n - b.n).map(b => `<tr><td class="n">${nb(b.n)}</td><td>${esc(b.t)}</td><td>${esc(GE.CATS[b.cat])}</td></tr>`).join('')}</tbody></table></div>`)}
     ${more('How the decode works', null, `<ol class="small" style="padding-left:20px;max-width:68ch">
@@ -3266,7 +3295,7 @@ function renderSettings() {
   ${group('Linking', 'How one number can reach another.', `<div class="grid"><label>Link depth<select data-set="hops"><option value="0"${st.hops == 0 ? ' selected' : ''}>Exact matches only</option><option value="1"${st.hops == 1 ? ' selected' : ''}>One link (146 is the 111th composite)</option><option value="2"${st.hops == 2 ? ' selected' : ''}>Two links (146 to 111 to 81)</option></select></label>
       <label>Ignore record numbers below<input type="number" data-set="minNum" value="${st.minNum}"></label>
       <label>How much a one-link connection counts<select data-set="linkWeight">${[[0.5, 'Half of a direct match'], [0.75, 'Three quarters (default)'], [1, 'The same as a direct match']].map(([v, l]) => `<option value="${v}"${(st.linkWeight ?? 0.75) == v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
-    <div class="checks" style="margin-top:12px">${[['chains', 'Span chains (one span matching both the date and a result)'], ['figurate', 'Triangular, square, star and pentagonal links'], ['perm', 'Rearranged digits (572 and 527)'], ['concat', 'Read records as numbers (10-3-2 becomes 1032)'], ['dropZeros', 'Drop zeros (602 becomes 62)'], ['digitSum', 'Digit sums (54 becomes 9)'], ['mirror', 'Mirror digits (52 and 25)'], ['inclusive', 'Count the end date in day spans']].map(([k, l]) => flag(k, l)).join('')}</div>`)}
+    <div class="checks" style="margin-top:12px">${[['chains', 'Span chains (one span matching both the date and a result)'], ['primeChain', 'Prime chains (113 is the 30th prime, so 30 is checked too, and on while the number is prime)'], ['figurate', 'Triangular, square, star and pentagonal links'], ['perm', 'Rearranged digits (572 and 527)'], ['concat', 'Read records as numbers (10-3-2 becomes 1032)'], ['dropZeros', 'Drop zeros (602 becomes 62)'], ['digitSum', 'Digit sums (54 becomes 9)'], ['mirror', 'Mirror digits (52 and 25)'], ['inclusive', 'Count the end date in day spans']].map(([k, l]) => flag(k, l)).join('')}</div>`)}
   ${group('Picks', 'When the app names a lean, a score or a scorer.', `<div class="grid"><label>Lead needed over the next result (points)<input type="number" step="1" data-set="leanGap" value="${st.leanGap}"></label>
       <label>Lead a draw needs to be the pick (points)<input type="number" step="1" min="0" data-set="drawGap" value="${st.drawGap ?? 10}"></label>
       <label>Strength needed for a lean (1 is strong)<input type="number" step="0.25" data-set="minZ" value="${st.minZ}"></label>
