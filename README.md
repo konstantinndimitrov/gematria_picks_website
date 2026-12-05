@@ -1,6 +1,6 @@
 # Gematria Picks
 
-A gematria decoding app for football matches. Live site: https://panterafn605.github.io/gematria_picks_website/
+A gematria decoding app for football matches. Live site: https://konstantinndimitrov.github.io/gematria_picks_website/
 
 For entertainment only. The decodes are not betting tips: tested on four past Premier League seasons, they did no better than guessing.
 
